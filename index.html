@@ -389,6 +389,19 @@ function atualizarTudo() { renderStatus(); renderGeral(); renderSLA(); renderPro
 
 /* ===== Leitura de arquivos ===== */
 // Lê xlsx ou xls binário como matriz; se o arquivo for texto (TSV/CSV), lê em latin-1
+// Separa uma linha de texto respeitando campos entre aspas ("PJ > E-mail") e tira as aspas de cada campo
+function separaCampos(l, sep) {
+  const out = []; let cur = '', dentro = false;
+  for (let i = 0; i < l.length; i++) {
+    const c = l[i];
+    if (c === '"') { if (dentro && l[i + 1] === '"') { cur += '"'; i++; } else dentro = !dentro; }
+    else if (c === sep && !dentro) { out.push(cur); cur = ''; }
+    else cur += c;
+  }
+  out.push(cur);
+  return out.map(s => s.trim());
+}
+
 async function lerLinhas(f) {
   const buf = await f.arrayBuffer();
   const b = new Uint8Array(buf);
@@ -397,7 +410,7 @@ async function lerLinhas(f) {
   if (!ehPlanilha) {
     const txt = new TextDecoder('windows-1252').decode(buf);
     const sep = txt.split(/\r?\n/, 1)[0].includes('\t') ? '\t' : ',';
-    return txt.split(/\r?\n/).filter(l => l.length).map(l => l.split(sep));
+    return txt.split(/\r?\n/).filter(l => l.length).map(l => separaCampos(l, sep));
   }
   if (!window.XLSX) throw new Error('Biblioteca de planilha não carregou. Verifique a internet.');
   // cellDates: false → datas e horários chegam como número (o Excel guarda horário como fração de dia)
@@ -511,7 +524,8 @@ async function lerNotas(f) {
     media: media.toFixed(2),
     porOperador,
     abaixo8: notas.filter(n => n.nota < 8).sort((a, b) => a.protocolo.localeCompare(b.protocolo)),
-    comentarios
+    comentarios,
+    lista: notas.map(n => ({ protocolo: n.protocolo, responsavel: n.responsavel, nota: n.nota, comentario: n.comentario }))
   };
 }
 
@@ -709,7 +723,9 @@ function detalheKpi(k) {
     const valor = S ? S[k] : (k === 'tpr' ? '—' : k0[k]);
     const origem = S ? `${FONTE_SETOR}, linha ${S.mes}.` : `${FONTE_PDF}.` + (k === 'tpr' ? ' O tempo de pico não existe no PDF.' : '');
     corpo = fonte(origem) + `<p>Valor geral: <b>${esc(valor ?? '—')}</b></p>`
-      + (k === 'tpr' ? '' : tabela(['Responsável', 'Valor'], linhasSLA().map(r => [esc(r.nome), esc(r[k] ?? '—')]))
+      + (k === 'tpr' ? '' : tabela(['Responsável', 'Valor'], (R.slaInd
+           ? Object.values(R.slaInd).filter(o => o.nome).map(o => [esc(o.nome), esc(o[k] ?? '—')])
+           : linhasSLA().map(r => [esc(r.nome), esc(r[k] ?? '—')])))
          + `<p class="sub">Por responsável: ${R.slaInd ? FONTE_IND : FONTE_PDF}.</p>`);
   } else if (k === 'comentarios') {
     corpo = R.notas
@@ -720,35 +736,42 @@ function detalheKpi(k) {
   abrirModal(titulos[k] || 'Detalhe', corpo);
 }
 
+// Busca por nome sem diferenciar acento, maiúscula ou espaço (planilhas escrevem o nome de jeitos diferentes)
+function achar(obj, nome) {
+  if (!obj) return undefined;
+  const k = norm(limparNome(nome));
+  const chave = Object.keys(obj).find(x => norm(x) === k);
+  return chave === undefined ? undefined : obj[chave];
+}
+
 function abrirAgente(nome) {
-  const P = estado.protocolos, R = estado.relatorio, chave = chaveNome(nome);
-  const lista = P.filter(p => p.responsavel === nome);
-  const L = linhasSLA().find(x => x.nome === nome) || {};
-  const ind = (R.slaInd || {})[chave];
-  const notasOp = R.notas ? (R.notas.porOperador[chave] ?? null) : null;
-  const origemInd = ind ? 'sla individual' : 'PDF';
+  const P = estado.protocolos, R = estado.relatorio;
+  const mesmo = x => norm(limparNome(x)) === norm(limparNome(nome));
+  const lista = P.filter(p => mesmo(p.responsavel));
+  const ind = achar(R.slaInd, nome);
+  const notasOp = R.notas ? achar(R.notas.porOperador, nome) : undefined;
+  const canais = contar(lista, p => p.canal || 'Outros');
+  const pct = P.length ? Math.round(100 * lista.length / P.length) : 0;
+  const origemInd = ind ? 'sla individual' : 'sem dado no sla individual';
   const cards = [
-    ['Protocolos', lista.length, `${L.pctCart ?? '—'} da carteira`],
-    ['NPS', notasOp != null ? notasOp.toFixed(1).replace('.', ',') : (L.nps ?? '—'), notasOp != null ? 'notas protocolo' : 'PDF'],
-    ['TMA', L.tma ?? '—', origemInd],
-    ['TMR', L.tmr ?? '—', origemInd],
-    ['TMPR', L.tmpr ?? '—', origemInd],
-    ['Demandas', L.dem ?? '—', origemInd]
+    ['Protocolos', lista.length, `${pct}% da carteira`],
+    ['NPS', notasOp != null ? notasOp.toFixed(1).replace('.', ',') : '—', notasOp != null ? 'notas protocolo' : 'sem notas desta atendente'],
+    ['TMA', ind ? ind.tma : '—', origemInd],
+    ['TMR', ind ? ind.tmr : '—', origemInd],
+    ['TMPR', ind ? ind.tmpr : '—', origemInd],
+    ['Demandas', ind && ind.dem != null ? ind.dem : '—', origemInd]
   ];
   const kpi = cards.map(c => `<div class="kpi"><div class="r">${esc(c[0])}</div><div class="v">${esc(c[1])}</div><div class="d">${esc(c[2])}</div></div>`).join('');
   const porCat = Object.entries(contar(lista, p => p.categoria)).sort((a, b) => b[1] - a[1]);
-  const comentsOp = R.notas ? R.notas.comentarios.filter(c => chaveNome(c.responsavel) === chave) : [];
-  const abaixoOp = R.notas ? R.notas.abaixo8.filter(n => chaveNome(n.responsavel) === chave) : [];
-  const corpo = fonte(`protocolos: ${FONTE_PLAN} · TMA, TMR, TMPR e demandas: ${ind ? FONTE_IND : FONTE_PDF} · NPS: ${R.notas ? FONTE_NOTAS : FONTE_PDF}.`)
+  const listaOp = !R.notas ? null : (R.notas.lista
+    ? R.notas.lista.filter(n => mesmo(n.responsavel))
+    : R.notas.comentarios.filter(c => mesmo(c.responsavel)).map(c => ({ protocolo: c.protocolo, responsavel: c.responsavel, nota: '—', comentario: c.texto })));
+  const corpo = fonte(`protocolos: ${FONTE_PLAN} · TMA, TMR, TMPR e demandas: ${ind ? FONTE_IND : 'sem dado no sla individual'} · NPS: ${notasOp != null ? FONTE_NOTAS : 'sem notas desta atendente'}.`)
     + `<div class="grid-kpi" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">${kpi}</div>`
-    + '<h3>Por canal</h3>' + tabela(['WhatsApp', 'E-mail', 'Chat', 'Registro manual'], [[L.wa ?? 0, L.em ?? 0, L.chat ?? 0, L.reg ?? 0]])
     + '<h3>Categorias</h3>' + tabela(['Categoria', 'Protocolos'], porCat.map(([c, v]) => [esc(c), v]))
     + '<h3>Protocolos</h3>' + tabelaProt(lista)
     + '<h3>Notas e comentários</h3>'
-    + (R.notas
-      ? tabelaNotas(comentsOp.map(c => ({ protocolo: c.protocolo, responsavel: c.responsavel, nota: '—', comentario: c.texto })))
-        + (abaixoOp.length ? '<h3>Notas abaixo de 8</h3>' + tabelaNotas(abaixoOp) : '')
-      : '<p class="sub">Importe a planilha notas protocolo para ver as notas e comentários desta atendente.</p>');
+    + (listaOp ? tabelaNotas(listaOp) : '<p class="sub">Importe a planilha notas protocolo para ver as notas e comentários desta atendente.</p>');
   abrirModal(nome, corpo);
 }
 
