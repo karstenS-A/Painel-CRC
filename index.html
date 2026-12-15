@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel CRC · Karsten CSC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--azul:#2765AF;--navy:#064793;--aco:#398DAB;--fundo:#F3F7FC;--texto:#0B2545;--cinza:#5B6B82;--linha:#DCE6F2}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Montserrat',Arial,sans-serif;background:var(--fundo);color:var(--texto);display:flex;min-height:100vh;font-size:14px}
+aside{width:230px;flex-shrink:0;background:var(--navy);color:#fff;display:flex;flex-direction:column;padding:22px 14px;position:sticky;top:0;height:100vh}
+.marca{font-weight:800;font-size:17px;padding:0 8px}
+.marca small{display:block;font-weight:400;font-size:11px;opacity:.8;margin-top:4px;line-height:1.4}
+nav{margin-top:26px;display:flex;flex-direction:column;gap:4px}
+nav button{font:inherit;text-align:left;border:0;background:transparent;cursor:pointer;padding:11px 14px;border-radius:10px;color:#D7E6F7;font-weight:600;font-size:13.5px}
+nav button:hover{background:rgba(255,255,255,.1)}
+nav button.ativo{background:#fff;color:var(--navy)}
+.autor{font-size:10.5px;opacity:.75;padding:10px 14px 0}
+.rodape{margin-top:auto;font-size:11px;opacity:.8;padding:0 8px;line-height:1.6}
+main{flex:1;padding:26px 30px;min-width:0}
+header.topo{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:20px;border-bottom:2px solid var(--azul);padding-bottom:14px}
+h1{margin:0;font-size:22px;color:var(--navy);font-weight:800}
+.sub{color:var(--cinza);font-size:12px;margin-top:4px;line-height:1.5}
+.pill{font-size:11.5px;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid var(--linha);color:var(--cinza);white-space:nowrap}
+.pill.ok{background:var(--azul);color:#fff;border-color:var(--azul)}
+.aba{display:none}.aba.ativa{display:block}
+.grid-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:16px;border-top:4px solid var(--azul)}
+.kpi .r{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--cinza);font-weight:700}
+.kpi .v{font-size:24px;font-weight:800;color:var(--navy);margin-top:6px}
+.kpi .d{font-size:11px;color:var(--cinza);margin-top:4px;line-height:1.4}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:18px}
+.card h2{font-size:14px;margin:0 0 12px;color:var(--navy)}
+.barra{display:grid;grid-template-columns:200px 1fr 110px;gap:10px;align-items:center;margin:9px 0;font-size:12px}
+.barra span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trilho{background:var(--fundo);border-radius:6px;height:14px;overflow:hidden}
+.preench{height:100%;background:linear-gradient(90deg,var(--azul),var(--aco));border-radius:6px}
+.num{text-align:right;font-weight:700;color:var(--navy);white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff}
+th{background:var(--azul);color:#fff;text-align:left;padding:9px 8px;font-weight:700;font-size:11.5px;position:sticky;top:0;white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--linha);white-space:nowrap}
+tbody tr:nth-child(even) td{background:#FAFCFF}
+tr.sem td{background:#E3EEFB !important;font-weight:700;color:var(--navy)}
+tfoot td{font-weight:800;color:var(--navy);background:var(--fundo) !important;border-top:2px solid var(--azul)}
+.tab-wrap{background:#fff;border:1px solid var(--linha);border-radius:14px;overflow:auto;max-height:70vh}
+.filtros{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+input,select{font:inherit;padding:9px 11px;border:1px solid #B9CCE3;border-radius:9px;background:#fff;color:var(--texto);min-width:180px}
+input[type=file]{border:0;padding:6px 0;min-width:0;width:100%}
+button.btn{font:inherit;font-weight:700;background:var(--azul);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+button.btn:hover{background:var(--navy)}
+button.btn.sec{background:#fff;color:var(--azul);border:1px solid var(--azul)}
+.importa{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.upl{border:2px dashed #9DB8DA;border-radius:14px;padding:16px;background:var(--fundo);margin-top:12px}
+.msg{font-size:12.5px;margin-top:10px;line-height:1.6;white-space:pre-line}
+.msg.erro{color:#B42318}.msg.certo{color:var(--navy)}
+.pag{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:12px;color:var(--cinza);font-size:12px}
+.lote{font-size:13px;font-weight:700;padding:12px 16px;border-radius:12px;margin-bottom:16px;background:#fff;border:1px solid var(--linha);color:var(--cinza)}
+.lote.ok{background:#E6F6EC;border-color:#1E8E3E;color:#1E7A36}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--fundo);color:var(--navy);margin-left:6px;vertical-align:middle}
+.kpi.clicavel{cursor:pointer}.kpi.clicavel:hover{box-shadow:0 4px 14px rgba(39,101,175,.18)}
+.nomeLink{color:var(--azul);font-weight:700;cursor:pointer;text-decoration:underline}
+.modal{display:none;position:fixed;inset:0;background:rgba(6,71,147,.35);z-index:50;align-items:center;justify-content:center;padding:20px}
+.modal.aberto{display:flex}
+.caixa{background:#fff;border-radius:16px;max-width:1000px;width:100%;max-height:88vh;overflow:auto;padding:22px;box-shadow:0 20px 60px rgba(6,71,147,.3)}
+.cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px}
+.cab h2{margin:0;color:var(--navy);font-size:18px}
+.fechar{border:0;background:var(--fundo);color:var(--navy);width:36px;height:36px;border-radius:10px;font-size:22px;cursor:pointer}
+.fonte{background:var(--fundo);border-left:4px solid var(--azul);padding:10px 12px;border-radius:8px;font-size:12.5px;margin-bottom:14px;line-height:1.5}
+.caixa h3{color:var(--navy);font-size:14px;margin:18px 0 8px}
+@media (max-width:1000px){.cards{grid-template-columns:1fr}}
+@media (max-width:800px){body{flex-direction:column}aside{width:auto;height:auto;position:relative}main{padding:18px}.barra{grid-template-columns:120px 1fr 90px}}
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="marca">Karsten CSC<small>Central de relacionamento<br>Jeito K de Ser</small></div>
+  <nav>
+    <button class="ativo" data-aba="geral">Geral</button>
+    <button data-aba="sla">SLA individual</button>
+    <button data-aba="protocolos">Protocolos</button>
+    <button data-aba="importar">Importar planilhas</button>
+  </nav>
+  <div class="autor">Feito por Jonas Dellagnolo Neto</div>
+  <div class="rodape" id="rodape"></div>
+</aside>
+
+<main>
+  <header class="topo">
+    <div><h1 id="titulo">Visão geral</h1><div class="sub" id="subtitulo"></div></div>
+    <span class="pill" id="status" style="display:none">—</span>
+  </header>
+
+  <section class="aba ativa" id="aba-geral">
+    <div class="grid-kpi" id="kpis"></div>
+    <div class="cards">
+      <div class="card"><h2>Protocolos por canal</h2><div id="g-canal"></div></div>
+      <div class="card"><h2>Top 8 categorias</h2><div id="g-cat"></div></div>
+      <div id="g-mes" style="display:none"></div>
+      <div id="g-conf" style="display:none"></div>
+      <div class="card" style="grid-column:1/-1"><h2>Notas abaixo de 8</h2><div id="g-notas"></div></div>
+    </div>
+  </section>
+
+  <section class="aba" id="aba-sla">
+    <div class="tab-wrap"><table id="tb-sla"></table></div>
+    <div class="cards" style="margin-top:16px">
+      <div class="card"><h2>Carteira por responsável (em aberto)</h2><div id="g-resp"></div></div>
+      <div class="card">
+        <h2>Origem de cada coluna</h2>
+        <div class="msg">
+          Canais, total e % da carteira: planilha de protocolos.<br>
+          TMA, TMR, TMPR e demandas: <b>sla individual</b> (ou, se não importado, o PDF).<br>
+          NPS: <b>notas protocolo</b> (ou, se não importado, o PDF).<br>
+          <b>Conferência</b>: ✓ quando o total da planilha bate com o total do PDF.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="aba" id="aba-protocolos">
+    <div class="filtros">
+      <input id="f-busca" placeholder="Buscar protocolo ou categoria">
+      <select id="f-canal"></select>
+      <select id="f-resp"></select>
+    </div>
+    <div class="tab-wrap"><table id="tb-prot"></table></div>
+    <div class="pag">
+      <button class="btn sec" id="pg-ant">Anterior</button>
+      <span id="pg-info"></span>
+      <button class="btn sec" id="pg-prox">Próxima</button>
+    </div>
+  </section>
+
+  <section class="aba" id="aba-importar">
+    <div id="msg-lote" class="lote"></div>
+    <div class="importa">
+      <div class="card">
+        <h2>1 · Meus atendimentos <span class="tag">obrigatório</span></h2>
+        <div class="sub">protocolos.xls ou .xlsx. Colunas: Protocolo, Responsável (ou Responsável Atual), Categoria, Data criação, Data última atualização. Substitui a base de protocolos.</div>
+        <div class="upl"><input type="file" id="arq-prot" accept=".xlsx,.xls,.csv,.txt"></div>
+        <div class="msg" id="msg-prot"></div>
+      </div>
+      <div class="card">
+        <h2>2 · SLA setor <span class="tag">obrigatório</span></h2>
+        <div class="sub">sla setor.xlsx. Linha do mês (ex.: Dez/26). Colunas: TMPR (segundos), TMA, TMR, TPR (segundos). Usado nos KPIs da aba Geral.</div>
+        <div class="upl"><input type="file" id="arq-setor" accept=".xlsx,.xls"></div>
+        <div class="msg" id="msg-setor"></div>
+      </div>
+      <div class="card">
+        <h2>3 · SLA individual <span class="tag">obrigatório</span></h2>
+        <div class="sub">sla individual.xlsx. Cabeçalho na linha 3, dados a partir da linha 4. Colunas: Operador, Mês, Demandas, % Resolvidas, TMA, TMO, TMR Dias (segundos), Tempo Médio Primeira Resposta.</div>
+        <div class="upl"><input type="file" id="arq-ind" accept=".xlsx,.xls"></div>
+        <div class="msg" id="msg-ind"></div>
+      </div>
+      <div class="card">
+        <h2>4 · Notas protocolo <span class="tag">opcional</span></h2>
+        <div class="sub">notas protocolo.xlsx. Colunas: Operador, Protocolo, Resposta (nota numérica ou comentário). Para na linha "Totais". Gera NPS e a lista de notas abaixo de 8.</div>
+        <div class="upl"><input type="file" id="arq-notas" accept=".xlsx,.xls"></div>
+        <div class="msg" id="msg-notas"></div>
+      </div>
+      <div class="card">
+        <h2>Apagar dia anterior</h2>
+        <div class="sub">Apaga do Supabase todos os dados que não são de hoje. A limpeza também acontece sozinha depois que as 4 planilhas do dia são carregadas.</div>
+        <div style="margin-top:12px"><button class="btn sec" id="btn-apagar-anterior">Apagar dados do dia anterior</button></div>
+        <div class="msg" id="msg-apagar"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="modal" onclick="if(event.target===this)fecharModal()">
+  <div class="caixa">
+    <div class="cab"><h2 id="modal-titulo"></h2><button class="fechar" onclick="fecharModal()">×</button></div>
+    <div id="modal-corpo"></div>
+  </div>
+</div>
+
+<script>
+/* ===== Dados de exemplo: planilha de protocolos e PDF de 14/12/2026 ===== */
+const SEED_P = [["803476544","Sem responsável","E-mail","E-mail  \u003e CRC Trussardi","2026-12-04T11:07:08","2026-12-07T11:07:18"],["804079672","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-07T09:29:50","2026-12-07T09:30:29"],["804884128","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T10:34:38","2026-12-09T10:34:38"],["804892820","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T11:08:30","2026-12-09T11:08:31"],["804895826","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T11:20:07","2026-12-09T11:20:10"],["804898096","Sem responsável","E-mail","E-mail  \u003e CRC Trussardi","2026-12-09T11:29:10","2026-12-09T11:29:11"],["804898100","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T11:29:11","2026-12-09T11:29:12"],["804898884","Sem responsável","E-mail","E-mail  \u003e CRC Trussardi","2026-12-09T11:32:24","2026-12-09T11:32:25"],["804900066","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T11:37:23","2026-12-09T11:37:24"],["804901136","Sem responsável","E-mail","E-mail  \u003e CRC Trussardi","2026-12-09T11:41:16","2026-12-09T11:41:17"],["804901138","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T11:41:16","2026-12-09T11:41:17"],["804909668","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T12:16:06","2026-12-09T12:16:07"],["804947882","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T15:14:16","2026-12-09T15:14:17"],["804949254","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T15:20:59","2026-12-09T15:21:00"],["804949418","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T15:21:23","2026-12-09T15:21:28"],["804960102","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T16:06:30","2026-12-09T16:06:31"],["804973636","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T17:03:07","2026-12-09T17:03:09"],["804976702","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T17:10:06","2026-12-09T17:10:08"],["804982218","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T17:16:53","2026-12-09T17:16:54"],["804996904","Sem responsável","E-mail","E-mail  \u003e CRC Trussardi","2026-12-09T18:40:17","2026-12-09T18:40:19"],["805001212","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T19:15:55","2026-12-09T19:15:55"],["805030950","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T06:35:02","2026-12-10T06:35:02"],["805036412","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T08:03:08","2026-12-10T08:03:09"],["805039498","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T08:26:36","2026-12-10T08:26:37"],["805039502","Sem responsável","E-mail","E-mail  \u003e CRC Trussardi","2026-12-10T08:26:38","2026-12-10T08:26:39"],["805054658","Sem responsável","E-mail","E-mail  \u003e CRC Trussardi","2026-12-10T09:31:46","2026-12-10T09:31:47"],["805054660","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T09:31:47","2026-12-10T09:31:48"],["805058890","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T09:51:30","2026-12-10T09:51:31"],["805062086","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T10:05:17","2026-12-10T10:05:17"],["805065032","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T10:18:10","2026-12-10T10:18:11"],["805065752","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T10:21:12","2026-12-10T10:21:13"],["805069144","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T10:34:30","2026-12-10T10:34:31"],["805069906","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T10:37:36","2026-12-10T10:37:37"],["805076670","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T11:00:47","2026-12-10T11:00:48"],["805081280","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T11:17:07","2026-12-10T11:17:08"],["805082710","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T11:23:05","2026-12-10T11:23:07"],["805086200","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T11:35:05","2026-12-10T11:35:06"],["805089214","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T11:48:17","2026-12-10T11:48:17"],["805089226","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T11:48:19","2026-12-10T11:48:19"],["805089974","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T11:51:33","2026-12-10T11:51:34"],["805108254","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T13:29:57","2026-12-10T13:29:58"],["805118980","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T14:18:42","2026-12-10T14:18:43"],["805121556","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T14:28:14","2026-12-10T14:28:16"],["805129870","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T14:58:34","2026-12-10T14:58:34"],["805196198","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T15:59:04","2026-12-10T15:59:06"],["805197830","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T15:59:34","2026-12-10T15:59:37"],["805437086","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T17:39:18","2026-12-10T17:39:19"],["805440720","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T18:01:32","2026-12-10T18:01:32"],["805572814","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T21:59:53","2026-12-10T21:59:54"],["805576026","Sem responsável","E-mail","E-mail  \u003e CRC Trussardi","2026-12-10T22:57:37","2026-12-10T22:57:38"],["805577538","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T23:20:21","2026-12-10T23:20:22"],["805584076","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T00:21:22","2026-12-11T00:21:23"],["805591482","Sem responsável","E-mail","E-mail  \u003e CRC Trussardi","2026-12-11T06:45:25","2026-12-11T06:45:26"],["805594168","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T07:41:51","2026-12-11T07:41:52"],["805595676","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T08:00:41","2026-12-11T08:00:43"],["805596032","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T08:03:07","2026-12-11T08:03:08"],["805605312","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T09:04:04","2026-12-11T09:04:07"],["805605762","Sem responsável","E-mail","E-mail  \u003e CRC Trussardi","2026-12-11T09:06:53","2026-12-11T09:06:54"],["805608326","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T09:20:42","2026-12-11T09:20:46"],["805616778","Sem responsável","E-mail","E-mail  \u003e CRC Trussardi","2026-12-11T10:00:18","2026-12-11T10:00:19"],["805622750","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T10:25:43","2026-12-11T10:25:44"],["805623472","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T10:28:54","2026-12-11T10:28:56"],["805624730","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T10:34:51","2026-12-11T10:34:52"],["805627660","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T10:48:16","2026-12-11T10:48:16"],["805628172","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T10:51:10","2026-12-11T10:51:11"],["805629098","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T10:55:48","2026-12-11T10:55:49"],["805634962","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T11:14:24","2026-12-11T11:14:25"],["805636646","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T11:20:15","2026-12-11T11:20:16"],["805640372","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T11:38:21","2026-12-11T11:38:22"],["805645756","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T11:59:46","2026-12-11T11:59:47"],["805649448","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T12:19:31","2026-12-11T12:19:32"],["805658378","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T13:06:55","2026-12-11T13:06:56"],["805658610","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T13:07:58","2026-12-11T13:07:59"],["805667524","Sem responsável","E-mail","E-mail  \u003e CRC Trussardi","2026-12-11T13:49:27","2026-12-11T13:49:31"],["805671348","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T14:07:03","2026-12-11T14:07:04"],["805671556","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T14:08:08","2026-12-11T14:08:09"],["805679066","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T14:45:55","2026-12-11T14:45:55"],["805679582","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T14:48:55","2026-12-11T14:48:56"],["805680692","Sem responsável","E-mail","E-mail  \u003e CRC Trussardi","2026-12-11T14:55:21","2026-12-11T14:55:58"],["805680694","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T14:55:21","2026-12-11T14:55:22"],["805692978","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T15:32:42","2026-12-11T15:32:42"],["805694162","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T15:37:04","2026-12-11T15:37:06"],["805695384","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T15:43:07","2026-12-11T15:43:08"],["805698038","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T15:55:11","2026-12-11T15:55:11"],["805698702","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T15:58:40","2026-12-11T15:58:41"],["805701672","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T16:13:27","2026-12-11T16:13:28"],["805702188","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T16:16:26","2026-12-11T16:16:27"],["805703766","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T16:24:20","2026-12-11T16:24:21"],["805704670","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T16:29:05","2026-12-11T16:29:07"],["805704892","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T16:30:09","2026-12-11T16:30:09"],["805705216","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T16:31:37","2026-12-11T16:31:37"],["805705728","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T16:33:47","2026-12-11T16:33:48"],["805706852","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T16:39:19","2026-12-11T16:39:39"],["805714152","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T16:59:33","2026-12-11T16:59:34"],["805714946","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T17:04:57","2026-12-11T17:04:59"],["805715472","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T17:08:06","2026-12-11T17:08:07"],["805718830","Sem responsável","WhatsApp","WhatsApp \u003e Karsten \u003e 2 via de boleto \u003e Nenhum boleto encontrado","2026-12-11T17:24:56","2026-12-11T17:25:58"],["805728408","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T18:22:37","2026-12-11T18:22:37"],["805728538","Sem responsável","WhatsApp","WhatsApp \u003e Karsten \u003e Falar com atendente","2026-12-11T18:24:00","2026-12-11T18:24:16"],["805733610","Sem responsável","WhatsApp","WhatsApp \u003e Karsten \u003e Falar com atendente","2026-12-11T19:07:14","2026-12-11T19:07:30"],["805834492","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T19:41:33","2026-12-11T19:41:38"],["806093744","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T22:41:21","2026-12-11T22:41:35"],["806101936","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-12T05:04:04","2026-12-12T05:04:05"],["806104256","Sem responsável","WhatsApp","WhatsApp \u003e Karsten \u003e Falar com atendente","2026-12-12T07:12:27","2026-12-12T08:00:41"],["806107258","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-12T08:04:43","2026-12-12T08:04:53"],["806110810","Sem responsável","WhatsApp","WhatsApp \u003e Karsten \u003e 2 via de boleto \u003e Nenhum boleto encontrado","2026-12-12T08:43:45","2026-12-12T08:44:29"],["806113420","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-12T09:14:31","2026-12-12T09:14:32"],["806113488","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-12T09:15:07","2026-12-12T09:15:09"],["806121598","Sem responsável","WhatsApp","WhatsApp \u003e Trussardi \u003e 2 via de boleto \u003e Nenhum boleto encontrado","2026-12-12T10:31:38","2026-12-12T10:32:04"],["806122418","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-12T10:38:22","2026-12-12T10:38:23"],["806122930","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-12T10:41:45","2026-12-12T10:41:46"],["806123336","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-12T10:44:39","2026-12-12T10:44:39"],["806160934","Sem responsável","WhatsApp","WhatsApp \u003e Karsten \u003e 2 via de boleto \u003e Nenhum boleto encontrado","2026-12-12T17:49:41","2026-12-12T17:50:20"],["806161616","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-12T18:01:05","2026-12-12T18:01:24"],["806172452","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-12T21:21:44","2026-12-12T21:21:44"],["806173694","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-12T22:00:13","2026-12-12T22:00:13"],["806174756","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-12T22:30:58","2026-12-12T22:30:58"],["806175856","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-12T23:16:06","2026-12-12T23:16:07"],["806178720","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T03:01:26","2026-12-13T03:01:27"],["806178722","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T03:01:30","2026-12-13T03:01:30"],["806179122","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T04:40:09","2026-12-13T04:40:09"],["806179218","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T05:11:37","2026-12-13T05:11:38"],["806179528","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T06:01:10","2026-12-13T06:01:11"],["806179738","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T06:25:33","2026-12-13T06:25:50"],["806182774","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T08:50:19","2026-12-13T08:50:20"],["806193348","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T12:55:11","2026-12-13T12:55:11"],["806194434","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T13:15:59","2026-12-13T13:15:59"],["806198738","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T14:46:50","2026-12-13T14:46:50"],["806198784","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T14:47:34","2026-12-13T14:47:35"],["806202796","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T16:11:19","2026-12-13T16:11:20"],["806204630","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T16:51:06","2026-12-13T16:51:07"],["806209628","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T18:38:59","2026-12-13T18:39:15"],["806211760","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T19:25:57","2026-12-13T19:25:57"],["806212726","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T19:47:23","2026-12-13T19:47:24"],["806213986","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T20:16:23","2026-12-13T20:16:24"],["806217626","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-13T21:51:31","2026-12-13T21:51:32"],["806222324","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-14T01:26:07","2026-12-14T01:26:08"],["806222718","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-14T02:31:50","2026-12-14T02:32:11"],["806223468","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-14T05:01:05","2026-12-14T05:01:06"],["806224032","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-14T05:50:55","2026-12-14T05:50:56"],["806224704","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-14T06:29:46","2026-12-14T06:29:59"],["806225612","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-14T07:06:50","2026-12-14T07:06:51"],["806228644","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-14T07:57:33","2026-12-14T07:57:34"],["806229510","Sem responsável","E-mail","E-mail  \u003e CRC Karsten","2026-12-14T08:04:25","2026-12-14T08:04:26"],["759247638","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-07-21T15:15:34","2026-07-21T15:15:34"],["774273060","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-08-27T08:19:31","2026-08-27T08:19:31"],["775422566","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-09-08T10:08:31","2026-12-11T14:25:18"],["775698450","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-09-10T15:55:54","2026-09-10T15:55:54"],["776301342","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-09-15T16:56:49","2026-09-15T16:56:49"],["776789538","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Trussardi","2026-09-17T09:26:03","2026-09-17T09:26:03"],["752742126","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-09-17T10:08:16","2026-09-17T10:08:16"],["776721972","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-09-21T10:34:57","2026-09-21T10:34:57"],["774993730","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-09-23T16:01:29","2026-09-23T16:01:29"],["783525998","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-10-14T09:32:03","2026-10-14T09:32:03"],["782723820","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-10-14T15:15:35","2026-10-14T15:15:35"],["766215262","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-10-15T15:16:11","2026-10-15T15:16:11"],["784528896","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-10-19T09:33:28","2026-10-19T09:33:28"],["783534848","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Trussardi","2026-10-20T12:28:48","2026-10-20T12:28:48"],["786422658","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-10-22T09:56:24","2026-10-22T09:56:24"],["786420526","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Trussardi","2026-10-22T11:54:10","2026-10-22T11:54:10"],["777145876","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-10-22T14:43:56","2026-10-22T14:43:56"],["788133206","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-10-27T16:59:36","2026-10-27T16:59:36"],["789526018","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-10-30T10:04:24","2026-10-30T10:04:24"],["789542372","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-10-30T11:43:42","2026-10-30T11:43:42"],["790139092","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-06T10:53:12","2026-11-06T10:53:12"],["790168296","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-09T10:03:15","2026-11-09T10:03:15"],["792799696","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-11T16:36:30","2026-11-11T16:36:30"],["793839608","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-12T16:28:00","2026-11-12T16:28:00"],["795514546","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-16T15:57:29","2026-11-16T15:57:29"],["795762678","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-17T15:47:52","2026-11-17T15:47:52"],["789904860","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-11-25T10:08:48","2026-11-25T10:08:48"],["797837616","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-25T15:02:40","2026-11-25T15:02:40"],["797847324","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-25T15:24:09","2026-11-25T15:24:09"],["801316842","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-11-30T15:12:22","2026-12-11T12:01:27"],["801360056","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-11-30T16:50:24","2026-12-10T16:44:09"],["775011310","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-02T11:01:24","2026-12-02T11:01:24"],["802825624","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-03T08:30:40","2026-12-11T13:54:41"],["801252578","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-03T13:56:01","2026-12-03T13:56:01"],["803378942","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-04T08:10:11","2026-12-08T08:10:31"],["803528346","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-04T12:28:28","2026-12-09T14:25:47"],["803590270","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-04T16:02:56","2026-12-04T16:02:56"],["803599688","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-04T16:42:00","2026-12-04T16:42:00"],["803606388","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-04T17:01:16","2026-12-11T11:54:17"],["803606712","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-04T17:02:54","2026-12-11T17:41:13"],["802964600","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-07T11:39:20","2026-12-07T11:39:20"],["802367764","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-07T14:13:06","2026-12-07T14:13:06"],["804659380","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-08T09:47:17","2026-12-11T09:29:21"],["804683138","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-08T11:37:35","2026-12-08T11:37:35"],["801907738","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-08T11:39:30","2026-12-08T11:39:30"],["804715536","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-08T11:52:41","2026-12-10T16:40:25"],["803553066","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Trussardi","2026-12-08T12:13:49","2026-12-08T12:13:49"],["804782042","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-08T16:48:09","2026-12-11T10:30:01"],["804788954","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-08T17:25:19","2026-12-11T14:28:29"],["804860064","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-09T09:14:27","2026-12-11T16:46:39"],["804860308","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-09T09:15:33","2026-12-10T17:47:30"],["804640168","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-09T09:46:07","2026-12-09T09:46:07"],["801319040","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Trussardi","2026-12-09T10:08:45","2026-12-09T10:08:45"],["784026186","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T10:16:53","2026-12-09T10:16:53"],["804887894","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-09T10:49:39","2026-12-11T14:07:59"],["805084592","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-10T11:30:07","2026-12-11T12:37:21"],["805089314","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-10T11:48:51","2026-12-10T15:56:19"],["805091930","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Karsten \u003e Falar com atendente","2026-12-10T12:01:13","2026-12-11T16:12:38"],["805098506","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-10T12:35:13","2026-12-10T15:57:39"],["805200118","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-10T16:00:21","2026-12-11T16:12:07"],["805279100","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-10T16:24:28","2026-12-10T16:26:08"],["805294954","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-10T16:30:10","2026-12-10T16:30:10"],["805334206","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Trussardi  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-10T16:41:19","2026-12-11T12:50:42"],["804659380","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T08:16:11","2026-12-11T08:16:11"],["805608186","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Trussardi  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-11T09:20:04","2026-12-11T16:08:31"],["804954876","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T09:57:57","2026-12-11T09:57:57"],["805624250","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Karsten \u003e Falar com atendente","2026-12-11T10:32:09","2026-12-11T15:37:40"],["805662698","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-11T13:28:41","2026-12-11T17:34:05"],["805672912","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Karsten \u003e 2 via de boleto \u003e Nenhum boleto encontrado","2026-12-11T14:14:56","2026-12-11T17:48:03"],["805123608","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T14:19:33","2026-12-11T14:19:33"],["805694000","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Trussardi \u003e Falar com atendente","2026-12-11T15:36:15","2026-12-11T17:09:42"],["805699102","Natalli Emanueli Rodrigues","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T16:01:27","2026-12-11T16:24:42"],["805707060","Natalli Emanueli Rodrigues","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-11T16:40:19","2026-12-11T17:17:41"],["805720774","Natalli Emanueli Rodrigues","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-11T17:29:20","2026-12-11T17:29:20"],["763404176","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-07-23T08:35:07","2026-07-23T08:35:07"],["773404226","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-08-24T11:04:33","2026-08-24T11:04:33"],["774229540","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-08-27T12:19:15","2026-08-27T12:19:15"],["776310830","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-09-14T16:55:46","2026-09-14T16:55:46"],["776797302","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-09-16T14:03:30","2026-09-16T14:03:30"],["776273134","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-09-16T15:17:44","2026-09-16T15:17:44"],["777340378","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-09-21T11:45:16","2026-09-21T11:45:16"],["777404242","Giovanna Gomes","E-mail","E-mail  \u003e CRC Trussardi","2026-09-22T08:32:28","2026-09-22T08:32:28"],["777501550","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-09-22T17:02:28","2026-09-22T17:02:28"],["777971814","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-09-23T17:00:29","2026-09-23T17:00:29"],["777530022","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-09-24T15:14:43","2026-09-24T15:14:43"],["779252120","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-09-29T16:10:16","2026-09-29T16:10:16"],["775626896","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-09-29T16:22:13","2026-09-29T16:22:13"],["779836452","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-09-30T10:54:12","2026-09-30T10:54:12"],["779860576","Giovanna Gomes","E-mail","E-mail  \u003e CRC Trussardi","2026-10-01T08:01:33","2026-10-01T08:01:33"],["779251954","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-10-06T10:39:27","2026-10-06T10:39:27"],["779410024","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-10-06T11:32:24","2026-10-06T11:32:24"],["781225602","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-10-14T08:27:13","2026-10-14T08:27:13"],["783586936","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-10-15T16:54:23","2026-10-15T16:54:23"],["776881288","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-10-21T11:33:15","2026-10-21T11:33:15"],["785023478","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-10-22T16:54:36","2026-10-22T16:54:36"],["785954286","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-10-26T11:26:52","2026-10-26T11:26:52"],["778319306","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-10-28T09:42:37","2026-10-28T09:42:37"],["789582256","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-10-30T16:36:03","2026-10-30T16:36:03"],["788699602","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-11-03T09:20:02","2026-11-03T09:20:02"],["789929640","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-11-05T16:29:07","2026-11-05T16:29:07"],["790165392","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-11-06T16:43:34","2026-11-06T16:43:34"],["793962408","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-12T16:33:50","2026-11-12T16:33:50"],["793034002","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-11-12T17:18:19","2026-11-12T17:18:19"],["795760388","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-18T08:19:20","2026-11-18T08:19:20"],["796447496","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-11-24T08:28:39","2026-11-24T08:28:39"],["797184422","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-24T10:26:41","2026-11-24T10:26:41"],["795743218","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-26T15:11:05","2026-11-26T15:11:05"],["796791726","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-11-26T15:29:03","2026-11-26T15:29:03"],["799398438","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-27T11:28:53","2026-11-27T11:28:53"],["799400180","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-27T14:14:43","2026-11-27T14:14:43"],["799403584","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-27T14:27:36","2026-11-27T14:27:36"],["797224110","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-11-30T08:29:23","2026-11-30T08:29:23"],["798439712","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-11-30T17:23:40","2026-11-30T17:23:40"],["789525270","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-12-01T07:44:34","2026-12-01T07:44:34"],["797970950","Giovanna Gomes","E-mail","E-mail  \u003e CRC Trussardi","2026-12-01T07:46:33","2026-12-01T07:46:33"],["801858750","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-02T13:51:35","2026-12-02T13:51:35"],["803585092","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-04T16:56:58","2026-12-04T16:56:58"],["802862906","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-07T10:57:32","2026-12-07T10:57:32"],["804139294","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-12-07T12:18:58","2026-12-12T09:22:33"],["804199432","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-12-07T14:55:14","2026-12-07T14:55:14"],["804214490","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-08T09:01:01","2026-12-08T09:01:01"],["798908606","Giovanna Gomes","E-mail","E-mail  \u003e CRC Trussardi","2026-12-08T09:10:50","2026-12-08T09:10:50"],["801229672","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-08T09:15:36","2026-12-08T09:15:36"],["804642122","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-08T10:25:21","2026-12-08T10:25:21"],["804690284","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-08T11:38:29","2026-12-08T11:38:29"],["804778390","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-12-08T16:28:59","2026-12-11T10:26:23"],["804843810","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T07:39:16","2026-12-11T10:40:38"],["804883410","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T10:31:35","2026-12-11T16:25:22"],["804883422","Giovanna Gomes","E-mail","E-mail  \u003e CRC Trussardi","2026-12-09T10:31:38","2026-12-11T16:25:39"],["797810520","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T11:36:03","2026-12-09T11:36:03"],["802332530","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T11:48:42","2026-12-09T11:48:42"],["805040066","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-10T08:34:18","2026-12-10T08:34:18"],["804955010","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-10T08:44:38","2026-12-10T08:44:38"],["797809568","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-10T15:45:31","2026-12-10T15:45:31"],["798361258","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T16:34:28","2026-12-10T16:34:28"],["805121158","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-10T16:37:37","2026-12-10T16:37:37"],["792799822","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T08:25:55","2026-12-11T08:25:55"],["805621498","Giovanna Gomes","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-11T10:20:09","2026-12-11T16:12:35"],["802341378","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T12:29:50","2026-12-11T12:29:50"],["802358028","Giovanna Gomes","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T12:34:23","2026-12-11T12:34:23"],["805623024","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-11T14:03:27","2026-12-11T14:03:27"],["805678662","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-11T14:45:38","2026-12-11T14:45:38"],["805690270","Giovanna Gomes","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-11T15:59:31","2026-12-11T15:59:31"],["805700634","Giovanna Gomes","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-11T16:42:47","2026-12-11T16:42:47"],["783101880","Josiane Lais Wuerges","E-mail","E-mail  \u003e CRC Karsten","2026-10-14T15:11:14","2026-10-14T15:11:14"],["776657884","Josiane Lais Wuerges","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-04T10:33:04","2026-11-04T10:33:04"],["792115406","Josiane Lais Wuerges","E-mail","E-mail  \u003e CRC Karsten","2026-11-11T17:23:29","2026-11-11T17:23:29"],["793849706","Josiane Lais Wuerges","E-mail","E-mail  \u003e CRC Karsten","2026-11-12T10:05:10","2026-12-10T11:18:29"],["801154202","Josiane Lais Wuerges","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-30T10:04:28","2026-11-30T10:04:28"],["801783640","Josiane Lais Wuerges","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-02T07:42:34","2026-12-02T07:42:34"],["802934988","Josiane Lais Wuerges","E-mail","E-mail  \u003e CRC Trussardi","2026-12-03T14:25:38","2026-12-10T10:51:22"],["802956802","Josiane Lais Wuerges","E-mail","E-mail  \u003e CRC Trussardi","2026-12-03T15:45:50","2026-12-10T12:32:46"],["791573318","Josiane Lais Wuerges","E-mail","E-mail  \u003e CRC Karsten","2026-12-04T08:14:27","2026-12-04T08:14:27"],["804084580","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Karsten \u003e Falar com atendente","2026-12-07T09:49:32","2026-12-11T13:27:25"],["804089580","Josiane Lais Wuerges","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-07T10:09:01","2026-12-07T10:09:01"],["804214212","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-07T15:04:59","2026-12-11T16:26:02"],["804166886","Josiane Lais Wuerges","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-07T16:15:27","2026-12-07T16:15:27"],["804638230","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Karsten \u003e 2 via de boleto \u003e Nenhum boleto encontrado","2026-12-08T08:23:41","2026-12-11T15:08:39"],["804638222","Josiane Lais Wuerges","E-mail","E-mail  \u003e CRC Karsten","2026-12-08T08:24:57","2026-12-11T08:48:57"],["801782088","Josiane Lais Wuerges","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-08T10:55:32","2026-12-08T10:55:32"],["804790222","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Karsten \u003e 2 via de boleto \u003e Nenhum boleto encontrado","2026-12-08T17:32:38","2026-12-12T09:28:59"],["804862894","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Trussardi \u003e Falar com atendente","2026-12-09T09:25:58","2026-12-10T10:07:18"],["781332842","Josiane Lais Wuerges","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T11:05:39","2026-12-09T11:05:39"],["804849028","Josiane Lais Wuerges","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-09T11:16:22","2026-12-09T11:16:22"],["804912686","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Karsten \u003e Falar com atendente","2026-12-09T12:33:11","2026-12-10T10:51:18"],["804933084","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Karsten \u003e 2 via de boleto \u003e Nenhum boleto encontrado","2026-12-09T14:11:49","2026-12-11T15:29:20"],["805062164","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Karsten","2026-12-10T10:05:44","2026-12-11T18:18:34"],["805069520","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Trussardi \u003e Falar com atendente","2026-12-10T10:36:00","2026-12-11T13:27:38"],["805111756","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-10T13:46:53","2026-12-11T13:39:30"],["805119860","Josiane Lais Wuerges","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-10T15:48:26","2026-12-10T15:48:26"],["805192074","Josiane Lais Wuerges","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-10T15:58:43","2026-12-11T15:51:30"],["805340138","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Karsten \u003e Falar com atendente","2026-12-10T16:43:07","2026-12-11T13:54:43"],["805127100","Josiane Lais Wuerges","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-10T17:03:49","2026-12-10T17:03:49"],["805432872","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Karsten \u003e Falar com atendente","2026-12-10T17:29:05","2026-12-11T13:06:28"],["805443914","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Karsten \u003e 2 via de boleto \u003e Nenhum boleto encontrado","2026-12-10T18:28:08","2026-12-11T13:40:29"],["805566390","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Karsten","2026-12-10T20:34:31","2026-12-11T21:28:05"],["805592436","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Karsten \u003e Falar com atendente","2026-12-11T07:08:07","2026-12-12T15:09:54"],["805597516","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Trussardi \u003e Falar com atendente","2026-12-11T08:15:25","2026-12-11T15:10:11"],["805599676","Josiane Lais Wuerges","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-11T08:35:29","2026-12-11T08:35:29"],["793105758","Josiane Lais Wuerges","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T09:12:11","2026-12-11T09:12:11"],["805607382","Josiane Lais Wuerges","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-11T09:16:16","2026-12-11T09:16:16"],["805608302","Josiane Lais Wuerges","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-11T09:22:27","2026-12-11T09:22:27"],["805620302","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Karsten \u003e Falar com atendente","2026-12-11T10:15:09","2026-12-11T13:37:48"],["805121932","Josiane Lais Wuerges","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-11T10:56:54","2026-12-11T10:56:54"],["805639744","Josiane Lais Wuerges","WhatsApp","WhatsApp \u003e Trussardi \u003e Falar com atendente","2026-12-11T11:35:23","2026-12-11T14:05:06"],["805602826","Josiane Lais Wuerges","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-11T13:05:35","2026-12-11T13:05:35"],["790079602","Nadia Leite","E-mail","E-mail  \u003e CRC Karsten","2026-11-04T10:24:48","2026-12-11T13:53:21"],["793875474","Nadia Leite","Registro manual","Registro Manual  \u003e Outros","2026-11-13T08:03:05","2026-11-13T08:03:05"],["798432530","Nadia Leite","Registro manual","Registro Manual  \u003e Outros","2026-11-26T08:27:02","2026-11-26T08:27:02"],["799417236","Nadia Leite","Registro manual","Registro Manual  \u003e Outros","2026-11-27T09:13:54","2026-11-27T09:13:54"],["797170640","Nadia Leite","E-mail","E-mail  \u003e CRC Karsten","2026-11-27T10:14:52","2026-11-27T10:14:52"],["801809224","Nadia Leite","E-mail","E-mail  \u003e CRC Karsten","2026-12-01T09:27:40","2026-12-01T12:59:50"],["773467220","Nadia Leite","E-mail","E-mail  \u003e CRC Karsten","2026-12-01T10:08:11","2026-12-01T10:08:11"],["801930416","Nadia Leite","E-mail","E-mail  \u003e CRC Karsten","2026-12-01T15:04:29","2026-12-10T17:09:35"],["802368610","Nadia Leite","E-mail","E-mail  \u003e CRC Karsten","2026-12-02T10:26:18","2026-12-10T15:57:45"],["800030894","Nadia Leite","Registro manual","Registro Manual  \u003e Outros","2026-12-02T15:32:34","2026-12-02T15:32:34"],["802827546","Nadia Leite","Registro manual","Registro Manual  \u003e Outros","2026-12-03T11:08:45","2026-12-03T11:08:45"],["802953326","Nadia Leite","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-03T15:32:18","2026-12-11T14:10:20"],["803607030","Nadia Leite","Registro manual","Registro Manual  \u003e Outros","2026-12-04T17:05:49","2026-12-04T17:05:49"],["797917578","Nadia Leite","E-mail","E-mail  \u003e CRC Karsten","2026-12-07T11:16:18","2026-12-07T11:16:18"],["802461582","Nadia Leite","E-mail","E-mail  \u003e CRC Karsten","2026-12-07T13:28:20","2026-12-07T13:28:20"],["804104016","Nadia Leite","Registro manual","Registro Manual  \u003e Outros","2026-12-07T13:29:59","2026-12-07T13:29:59"],["802876468","Nadia Leite","E-mail","E-mail  \u003e CRC Trussardi","2026-12-07T13:47:17","2026-12-07T13:47:17"],["804204410","Nadia Leite","Registro manual","Registro Manual  \u003e Outros","2026-12-07T14:46:45","2026-12-07T14:46:45"],["804220642","Nadia Leite","E-mail","E-mail  \u003e CRC Karsten","2026-12-07T15:28:11","2026-12-14T07:21:50"],["804231368","Nadia Leite","E-mail","E-mail  \u003e CRC Trussardi","2026-12-07T15:57:40","2026-12-10T09:57:03"],["804685840","Nadia Leite","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-08T10:54:09","2026-12-10T17:07:46"],["799420004","Nadia Leite","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T13:27:27","2026-12-09T13:27:27"],["797955990","Nadia Leite","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T13:54:55","2026-12-09T13:54:55"],["804963168","Nadia Leite","Registro manual","Registro Manual  \u003e Outros","2026-12-09T16:21:14","2026-12-10T10:26:43"],["804735830","Nadia Leite","Registro manual","Registro Manual  \u003e Outros","2026-12-10T13:36:10","2026-12-10T13:36:10"],["804089138","Nadia Leite","E-mail","E-mail  \u003e CRC Trussardi","2026-12-10T13:39:26","2026-12-10T13:39:26"],["805625264","Nadia Leite","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-11T10:37:51","2026-12-14T08:10:56"],["805679822","Nadia Leite","Registro manual","Registro Manual  \u003e Outros","2026-12-11T14:52:26","2026-12-11T14:52:26"],["796483084","Nadia Leite","E-mail","E-mail  \u003e CRC Trussardi","2026-12-11T16:14:47","2026-12-11T16:14:47"],["797886224","Nadia Leite","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T16:39:37","2026-12-11T16:39:37"],["805708524","Nadia Leite","Registro manual","Registro Manual  \u003e Outros","2026-12-11T16:48:07","2026-12-11T16:48:07"],["806231082","Nadia Leite","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-14T08:11:28","2026-12-14T08:11:48"],["792218344","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Trussardi","2026-11-09T16:45:58","2026-12-11T10:58:19"],["790182356","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Trussardi","2026-11-09T17:00:59","2026-11-09T17:00:59"],["793134430","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Karsten","2026-11-16T09:47:48","2026-11-16T09:47:48"],["793813692","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Karsten","2026-11-24T15:16:55","2026-11-24T15:16:55"],["796139236","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Trussardi","2026-11-25T16:05:56","2026-11-25T16:05:56"],["790157968","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Trussardi","2026-11-27T08:55:21","2026-11-27T08:55:21"],["799073222","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Karsten","2026-11-27T14:55:42","2026-11-27T14:55:42"],["792903158","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Trussardi","2026-11-27T17:26:12","2026-11-27T17:26:12"],["796154448","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Trussardi","2026-12-01T07:24:33","2026-12-01T07:24:33"],["800150826","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Trussardi","2026-12-01T10:39:11","2026-12-01T10:39:11"],["801273406","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Karsten","2026-12-02T08:30:38","2026-12-02T08:30:38"],["802339948","Adrielle Ramos Moreira","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-02T09:09:56","2026-12-02T09:09:56"],["802341258","Adrielle Ramos Moreira","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-02T09:14:04","2026-12-02T09:14:04"],["802341816","Adrielle Ramos Moreira","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-02T09:15:39","2026-12-02T09:15:39"],["802342982","Adrielle Ramos Moreira","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-02T09:18:15","2026-12-02T09:18:15"],["802345296","Adrielle Ramos Moreira","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-02T09:20:11","2026-12-02T09:20:11"],["802346960","Adrielle Ramos Moreira","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-02T09:22:01","2026-12-02T09:22:01"],["802348196","Adrielle Ramos Moreira","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-02T09:25:10","2026-12-02T09:25:10"],["799441788","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Trussardi","2026-12-03T10:58:39","2026-12-03T10:58:39"],["802104526","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Karsten","2026-12-03T16:37:42","2026-12-03T16:37:42"],["801911320","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Karsten","2026-12-03T17:15:58","2026-12-03T17:15:58"],["799357674","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Karsten","2026-12-08T10:53:24","2026-12-08T10:53:24"],["804665192","Adrielle Ramos Moreira","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-08T14:06:11","2026-12-08T14:06:11"],["795432982","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Karsten","2026-12-08T14:14:29","2026-12-08T14:14:29"],["800186774","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T11:21:40","2026-12-09T11:21:40"],["795395398","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T11:48:16","2026-12-09T11:48:16"],["803401668","Adrielle Ramos Moreira","E-mail","E-mail  \u003e CRC Karsten","2026-12-10T16:25:12","2026-12-10T16:25:12"],["805631784","Adrielle Ramos Moreira","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-11T11:08:03","2026-12-11T15:25:33"],["805672236","Adrielle Ramos Moreira","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-11T14:11:44","2026-12-14T08:07:01"],["805673222","Adrielle Ramos Moreira","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-11T14:22:36","2026-12-11T14:22:36"],["790135590","Cintia Moura Rover Rhenius","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-05T08:12:09","2026-11-05T08:12:09"],["789897744","Cintia Moura Rover Rhenius","E-mail","E-mail  \u003e CRC Karsten","2026-11-10T13:25:00","2026-11-10T13:25:00"],["797937072","Cintia Moura Rover Rhenius","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-25T11:25:41","2026-11-25T11:25:41"],["801310368","Cintia Moura Rover Rhenius","E-mail","E-mail  \u003e CRC Karsten","2026-11-30T14:58:48","2026-12-03T09:22:21"],["801352240","Cintia Moura Rover Rhenius","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-11-30T16:31:13","2026-12-10T10:30:39"],["803579444","Cintia Moura Rover Rhenius","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-04T15:25:44","2026-12-11T09:17:50"],["802388490","Cintia Moura Rover Rhenius","E-mail","E-mail  \u003e CRC Trussardi","2026-12-08T08:32:59","2026-12-08T08:32:59"],["802475128","Cintia Moura Rover Rhenius","E-mail","E-mail  \u003e CRC Karsten","2026-12-08T08:44:03","2026-12-08T08:44:03"],["805661686","Cintia Moura Rover Rhenius","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-11T13:25:40","2026-12-11T13:25:40"],["797977860","Cintia Moura Rover Rhenius","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T13:33:03","2026-12-11T13:33:03"],["787623866","Cintia Moura Rover Rhenius","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T13:44:09","2026-12-11T13:44:09"],["805680624","Cintia Moura Rover Rhenius","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e Outros Assuntos","2026-12-11T14:54:54","2026-12-11T17:31:32"],["805689328","Cintia Moura Rover Rhenius","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-11T15:18:10","2026-12-11T15:18:10"],["805697878","Cintia Moura Rover Rhenius","WhatsApp","WhatsApp \u003e Karsten \u003e Falar com atendente","2026-12-11T15:54:14","2026-12-12T10:11:15"],["805699934","Cintia Moura Rover Rhenius","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-12-11T16:07:49","2026-12-11T16:07:49"],["805713886","Cintia Moura Rover Rhenius","WhatsApp","WhatsApp \u003e Trussardi \u003e Falar com atendente","2026-12-11T16:57:54","2026-12-12T10:34:40"],["805717612","Cintia Moura Rover Rhenius","WhatsApp","WhatsApp \u003e Karsten \u003e Falar com atendente","2026-12-11T17:20:37","2026-12-11T17:31:03"],["778293372","Ana Clara Silva de Lima","E-mail","E-mail  \u003e CRC Karsten","2026-10-01T10:06:24","2026-10-01T10:06:24"],["790816990","Ana Clara Silva de Lima","E-mail","E-mail  \u003e CRC Karsten","2026-11-05T16:33:31","2026-12-11T17:11:35"],["793816936","Ana Clara Silva de Lima","E-mail","E-mail  \u003e CRC Trussardi","2026-11-13T08:09:11","2026-11-13T08:09:11"],["798382506","Ana Clara Silva de Lima","Registro manual","Registro Manual  \u003e Atendimento Interno","2026-11-25T11:58:47","2026-11-26T10:39:20"],["804805664","Ana Clara Silva de Lima","E-mail","E-mail  \u003e CRC Karsten","2026-12-08T18:59:36","2026-12-11T18:59:49"],["804912714","Ana Clara Silva de Lima","E-mail","E-mail  \u003e CRC Karsten","2026-12-09T12:33:26","2026-12-12T12:33:40"],["805588240","Ana Clara Silva de Lima","E-mail","E-mail  \u003e CRC Karsten","2026-12-11T04:41:51","2026-12-14T04:42:03"],["805589360","Ana Clara Silva de Lima","E-mail","E-mail  \u003e CRC Trussardi","2026-12-11T05:46:13","2026-12-14T05:46:16"],["806225658","Karsten","WhatsApp","WhatsApp \u003e Karsten \u003e 2 via de boleto \u003e Nenhum boleto encontrado","2026-12-14T07:08:56","2026-12-14T07:12:07"],["806225660","Karsten","WhatsApp","WhatsApp \u003e Karsten  \u003e Pessoa Jurídica  \u003e 2 Via de Boleto \u003e CNPJ Validado \u003e Não \u003e Precisa de ajuda \u003e Sim","2026-12-14T07:08:57","2026-12-14T07:16:01"],["806228030","Karsten","WhatsApp","WhatsApp \u003e Karsten \u003e 2 via de boleto \u003e Nenhum boleto encontrado","2026-12-14T07:50:01","2026-12-14T07:50:40"],["806228542","Karsten","WhatsApp","WhatsApp \u003e Karsten \u003e 2 via de boleto \u003e Nenhum boleto encontrado","2026-12-14T07:56:18","2026-12-14T07:56:47"],["806230106","Karsten","WhatsApp","WhatsApp \u003e Karsten \u003e 2 via de boleto \u003e Nenhum boleto encontrado","2026-12-14T08:07:08","2026-12-14T08:08:35"],["742236242","Aline Macedo Ventura","E-mail","E-mail  \u003e CRC Trussardi","2026-06-01T08:46:20","2026-12-03T15:32:59"],["730949268","Aline Macedo Ventura","E-mail","E-mail  \u003e CRC Trussardi","2026-06-05T12:53:49","2026-06-05T12:53:49"]];
+const SEED_R = {
+  periodo: "Karsten CSC | Dez/26 | Dados a partir de 01/12/2026 | Gerado em 14/12/2026",
+  respostas: 25, atendentes: 9,
+  kpis: { nota: "9,84", tpr: "03:39:41", tma: "00:04:41", tmr: "1 dia 01:41:04", tmpr: "09:25:40", comentarios: 6 },
+  totalPdf: 424, semRespPdf: 144,
+  agentes: [
+    { nome: "Sem responsável", wa: 7, em: 137, chat: 0, reg: 0, total: 144, nps: null, tma: null, tmr: null, tmpr: null, dem: null },
+    { nome: "Natalli Emanueli Rodrigues", wa: 18, em: 32, chat: 0, reg: 24, total: 74, nps: "10,0", tma: "00:08:44", tmr: "14d 06:21", tmpr: "23:23:48", dem: 288 },
+    { nome: "Giovanna Gomes", wa: 2, em: 37, chat: 0, reg: 31, total: 70, nps: "10,0", tma: "00:07:20", tmr: "12d 13:08", tmpr: "11:27:12", dem: 220 },
+    { nome: "Josiane Lais Wuerges", wa: 18, em: 9, chat: 0, reg: 15, total: 42, nps: "8,0", tma: "00:07:00", tmr: "12d 05:13", tmpr: "04:05:05", dem: 514 },
+    { nome: "Nadia Leite", wa: 4, em: 16, chat: 0, reg: 12, total: 32, nps: "10,0", tma: "00:12:08", tmr: "11d 17:59", tmpr: "12:33:34", dem: 129 },
+    { nome: "Adrielle Ramos Moreira", wa: 2, em: 19, chat: 0, reg: 9, total: 30, nps: "10,0", tma: "00:12:22", tmr: "2d 07:38", tmpr: "07:05:46", dem: 148 },
+    { nome: "Cintia Moura Rover Rhenius", wa: 5, em: 6, chat: 0, reg: 6, total: 17, nps: "10,0", tma: "00:07:36", tmr: "1d 08:06", tmpr: "09:10:03", dem: 329 },
+    { nome: "Ana Clara Silva de Lima", wa: 0, em: 7, chat: 0, reg: 1, total: 8, nps: "10,0", tma: "00:00:55", tmr: "2d 17:30", tmpr: "13:53:48", dem: 125 },
+    { nome: "Karsten", wa: 5, em: 0, chat: 0, reg: 0, total: 5, nps: "9,0", tma: "00:01:47", tmr: "00:00", tmpr: null, dem: 99 },
+    { nome: "Aline Macedo Ventura", wa: 0, em: 2, chat: 0, reg: 0, total: 2, nps: null, tma: null, tmr: null, tmpr: null, dem: null }
+  ],
+  importadoEm: "2026-12-14"
+};
+
+/* ===== Estado e persistência ===== */
+const SEM = 'Sem responsável';
+const CANAIS = ['WhatsApp', 'E-mail', 'Chat', 'Registro manual'];
+const MAPA_CANAL = { 'whatsapp': 'WhatsApp', 'e-mail': 'E-mail', 'email': 'E-mail', 'chat': 'Chat', 'registro manual': 'Registro manual' };
+const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const CHAVE = 'crc_painel_v1';
+const TAM = 50;
+let pagina = 0;
+
+// Conexão com o Supabase (chave publicável)
+const SUPA_CONFIG = { url: 'https://wuxgqseehdmmmdxcemgq.supabase.co', key: 'sb_publishable_LkD8MTqFxN1Ey3-ujzE3Kw_cfMfy4wk' };
+
+function exemplo() {
+  return {
+    protocolos: SEED_P.map(a => ({ protocolo: a[0], responsavel: a[1], canal: a[2], categoria: a[3], criacao: a[4], atualizacao: a[5] })),
+    relatorio: SEED_R,          // dentro dele ficam: setor, slaInd, notas
+    supa: { ...SUPA_CONFIG }
+  };
+}
+function carregar() {
+  try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.protocolos && s.relatorio) { s.supa = { ...SUPA_CONFIG }; return s; } } catch (e) {}
+  return exemplo();
+}
+let estado = carregar();
+function salvarLocal() { localStorage.setItem(CHAVE, JSON.stringify(estado)); }
+// Atualiza só uma parte do relatório do dia (setor, slaInd, notas) sem perder as outras
+function atualizarRel(parte, valor) { estado.relatorio = { ...estado.relatorio, [parte]: valor }; }
+
+/* ===== Utilitários ===== */
+const pct = (a, b) => b ? ((a / b) * 100).toFixed(0).replace('.', ',') + '%' : '0%';
+const fmtData = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '';
+const fmtDH = iso => iso ? `${fmtData(iso)} ${iso.slice(11, 16)}` : '';
+const contar = (arr, f) => arr.reduce((m, x) => { const k = f(x); m[k] = (m[k] || 0) + 1; return m; }, {});
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const p2 = n => String(n).padStart(2, '0');
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const supaOk = () => !!(estado.supa && estado.supa.url && estado.supa.key);
+const limparNome = s => String(s ?? '').replace(/ - CRC| - Crc| - crc/g, '').trim();
+const chaveNome = s => limparNome(s).toLowerCase();
+const ehNumero = v => (typeof v === 'number') || /^\s*\d+([.,]\d+)?\s*$/.test(String(v ?? ''));
+const numV = v => Number(String(v).trim().replace(',', '.'));
+
+// Segundos → HH:MM:SS
+function hms(seg) {
+  const s = Math.round(seg);
+  return `${p2(Math.floor(s / 3600))}:${p2(Math.floor(s % 3600 / 60))}:${p2(s % 60)}`;
+}
+// Segundos → "XdHH:MM" (sem dias: HH:MM)
+function diasHm(seg) {
+  const s = Math.round(seg), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d}d ${p2(h)}:${p2(m)}` : `${p2(h)}:${p2(m)}`;
+}
+// Número menor que 1 é fração de dia (horário do Excel); maior ou igual a 1 são segundos
+const tempoTexto = v => v === '' || v == null ? '-' : (ehNumero(v) ? hms(numV(v) < 1 ? numV(v) * 86400 : numV(v)) : String(v).trim());
+const tmrTexto = v => v === '' || v == null ? '-' : (ehNumero(v) ? diasHm(numV(v)) : String(v).trim());
+
+function barras(id, itens, total) {
+  const max = Math.max(1, ...itens.map(i => i[1]));
+  document.getElementById(id).innerHTML = itens.map(([l, v]) =>
+    `<div class="barra"><span title="${esc(l)}">${esc(l)}</span>
+       <div class="trilho"><div class="preench" style="width:${(v / max * 100).toFixed(1)}%"></div></div>
+       <span class="num">${v} · ${pct(v, total)}</span></div>`).join('') || '<div class="sub">Sem dados.</div>';
+}
+
+/* ===== Abas ===== */
+const TITULOS = { geral: 'Visão geral', sla: 'SLA individual', protocolos: 'Protocolos', importar: 'Importar planilhas' };
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('ativo', x === b));
+  document.querySelectorAll('.aba').forEach(s => s.classList.toggle('ativa', s.id === 'aba-' + b.dataset.aba));
+  document.getElementById('titulo').textContent = TITULOS[b.dataset.aba];
+});
+
+/* ===== Renderização ===== */
+function renderStatus() {
+  const R = estado.relatorio;
+  const velho = R.dia !== HOJE();
+  document.getElementById('subtitulo').textContent =
+    (velho ? `Dados de ${R.dia ? fmtData(R.dia) : 'exemplo'}: importe as planilhas de hoje · ` : '') + (R.periodo || '');
+  document.getElementById('rodape').innerHTML = `Protocolos na base: ${estado.protocolos.length}<br>Relatório: ${R.importadoEm || '—'}`;
+  const st = document.getElementById('status');
+  st.className = 'pill' + (supaOk() ? ' ok' : '');
+  st.textContent = supaOk() ? 'Supabase conectado' : 'Modo local (neste navegador)';
+}
+
+function renderGeral() {
+  const P = estado.protocolos, R = estado.relatorio, k = R.kpis || {}, S = R.setor;
+  const total = P.length, sem = P.filter(p => p.responsavel === SEM).length;
+  const semEm = P.filter(p => p.responsavel === SEM && p.canal === 'E-mail').length;
+  const notaMedia = R.notas ? R.notas.media.replace('.', ',') : (k.nota || '—');
+  const cards = [
+    ['Protocolos em aberto', total, `${total - sem} com responsável`],
+    ['Sem responsável', sem, `${pct(sem, total)} da base`],
+    ['E-mails sem responsável', semEm, `${pct(semEm, total)} da base`],
+    ['NPS média', notaMedia, R.notas ? `${R.notas.total} notas (notas protocolo)` : `${R.respostas ?? 0} respostas (PDF)`],
+    ['TMA', S ? S.tma : (k.tma || '—'), S ? `sla setor · ${S.mes}` : 'Tempo médio de atendimento (PDF)'],
+    ['TMR', S ? S.tmr : (k.tmr || '—'), S ? 'sla setor' : 'Tempo médio de resposta (PDF)'],
+    ['TMPR', S ? S.tmpr : (k.tmpr || '—'), 'Tempo médio de primeira resposta'],
+    ['Comentários', R.notas ? R.notas.comentarios.length : (k.comentarios ?? '—'), R.notas ? 'comentários (notas protocolo)' : 'registrados na pesquisa (PDF)']
+  ];
+  document.getElementById('kpis').innerHTML = cards.map(c =>
+    `<div class="kpi clicavel" data-k="${KPI_KEY[c[0]]}"><div class="r">${esc(c[0])}</div><div class="v">${esc(c[1])}</div><div class="d">${esc(c[2])}</div></div>`).join('');
+
+  const cnt = contar(P.filter(p => CANAIS.includes(p.canal)), p => p.canal);
+  barras('g-canal', CANAIS.map(c => [c, cnt[c] || 0]), total);
+
+  const cat = Object.entries(contar(P, p => p.categoria)).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  barras('g-cat', cat, total);
+
+  const mes = Object.entries(contar(P, p => (p.criacao || '').slice(0, 7))).sort((a, b) => a[0].localeCompare(b[0]));
+  barras('g-mes', mes.map(([m, v]) => [m ? `${MESES[+m.slice(5, 7) - 1]}/${m.slice(2, 4)}` : 'sem data', v]), total);
+
+  const pdfT = R.totalPdf, pdfS = R.semRespPdf;
+  const ok = pdfT === total && pdfS === sem;
+  document.getElementById('g-conf').innerHTML = pdfT == null
+    ? 'Sem dados do PDF para comparar.'
+    : `PDF: ${pdfT} protocolos (${pdfS} sem responsável)<br>Planilha: ${total} protocolos (${sem} sem responsável)<br>
+       <b style="color:${ok ? '#2765AF' : '#B42318'}">${ok ? '✓ Os números batem.' : '✗ Há diferença entre as duas fontes. Confira antes de enviar o relatório.'}</b>`;
+
+  const abaixo = R.notas ? R.notas.abaixo8 : null;
+  document.getElementById('g-notas').innerHTML = !R.notas
+    ? '<div class="sub">Importe a planilha notas protocolo para ver as notas abaixo de 8.</div>'
+    : (abaixo.length
+      ? '<div class="tab-wrap" style="max-height:300px"><table><thead><tr><th>Protocolo</th><th>Responsável</th><th>Nota</th><th>Comentário</th></tr></thead><tbody>'
+        + abaixo.map(n => `<tr><td>${esc(n.protocolo)}</td><td>${esc(n.responsavel)}</td><td>${n.nota}</td><td>${esc(n.comentario)}</td></tr>`).join('') + '</tbody></table></div>'
+      : '<div class="sub">Nenhuma nota abaixo de 8.</div>');
+}
+
+function linhasSLA() {
+  const P = estado.protocolos, R = estado.relatorio, A = R.agentes || [], tot = P.length;
+  const ind = R.slaInd || {}, notasOp = R.notas ? R.notas.porOperador : {};
+  const nomes = [...new Set([...A.map(a => a.nome), ...P.map(p => p.responsavel)])];
+  const linhas = nomes.map(n => {
+    const a = A.find(x => x.nome === n) || {};
+    const i = ind[chaveNome(n)];
+    const c = canal => P.filter(p => p.responsavel === n && p.canal === canal).length;
+    const total = P.filter(p => p.responsavel === n).length;
+    const nps = notasOp[chaveNome(n)] != null ? notasOp[chaveNome(n)].toFixed(1).replace('.', ',') : (a.nps ?? null);
+    return { nome: n, wa: c('WhatsApp'), em: c('E-mail'), chat: c('Chat'), reg: c('Registro manual'), total,
+             pctCart: pct(total, tot), nps,
+             tma: i ? i.tma : (a.tma ?? null), tmr: i ? i.tmr : (a.tmr ?? null), tmpr: i ? i.tmpr : (a.tmpr ?? null),
+             dem: i ? i.dem : (a.dem ?? null), totalPdf: a.total ?? null };
+  });
+  return linhas.sort((x, y) => x.nome === SEM ? -1 : y.nome === SEM ? 1 : y.total - x.total);
+}
+
+function renderSLA() {
+  const L = linhasSLA(), tot = estado.protocolos.length;
+  const cab = ['Responsável', 'WhatsApp', 'E-mail', 'Chat', 'Reg. manual', 'Total', '% carteira', 'NPS', 'TMA', 'TMR', 'TMPR', 'Demandas', 'Conferência PDF'];
+  const v = x => x == null || x === '' ? '—' : x;
+  let h = '<thead><tr>' + cab.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>';
+  for (const r of L) {
+    const conf = r.totalPdf == null ? '—' : (r.totalPdf === r.total ? '✓' : `dif. ${r.total - r.totalPdf}`);
+    h += `<tr class="${r.nome === SEM ? 'sem' : ''}"><td><a class="nomeLink" data-n="${esc(r.nome)}">${esc(r.nome)}</a></td><td>${r.wa}</td><td>${r.em}</td><td>${r.chat}</td><td>${r.reg}</td>
+          <td><b>${r.total}</b></td><td>${r.pctCart}</td><td>${v(r.nps)}</td><td>${v(r.tma)}</td><td>${v(r.tmr)}</td><td>${v(r.tmpr)}</td><td>${v(r.dem)}</td><td>${conf}</td></tr>`;
+  }
+  const s = k => L.reduce((acc, r) => acc + r[k], 0);
+  h += `</tbody><tfoot><tr><td>Total</td><td>${s('wa')}</td><td>${s('em')}</td><td>${s('chat')}</td><td>${s('reg')}</td><td>${s('total')}</td><td>100%</td><td colspan="6"></td></tr></tfoot>`;
+  document.getElementById('tb-sla').innerHTML = h;
+  barras('g-resp', L.map(r => [r.nome, r.total]), tot);
+}
+
+function renderProtocolos() {
+  const P = estado.protocolos;
+  const selC = document.getElementById('f-canal'), selR = document.getElementById('f-resp');
+  const vc = selC.value, vr = selR.value;
+  const canais = [...new Set(P.map(p => p.canal))].sort();
+  const resps = [...new Set(P.map(p => p.responsavel))].sort((a, b) => a === SEM ? -1 : b === SEM ? 1 : a.localeCompare(b));
+  selC.innerHTML = '<option value="">Todos os canais</option>' + canais.map(c => `<option ${c === vc ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  selR.innerHTML = '<option value="">Todos os responsáveis</option>' + resps.map(c => `<option ${c === vr ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  const q = document.getElementById('f-busca').value.trim().toLowerCase();
+  const lista = P.filter(p => (!selC.value || p.canal === selC.value) && (!selR.value || p.responsavel === selR.value)
+    && (!q || String(p.protocolo).toLowerCase().includes(q) || String(p.categoria).toLowerCase().includes(q)));
+  const npag = Math.max(1, Math.ceil(lista.length / TAM));
+  if (pagina >= npag) pagina = npag - 1;
+  const fatia = lista.slice(pagina * TAM, (pagina + 1) * TAM);
+  document.getElementById('tb-prot').innerHTML =
+    '<thead><tr><th>Protocolo</th><th>Responsável</th><th>Canal</th><th>Categoria</th><th>Criação</th><th>Última atualização</th></tr></thead><tbody>' +
+    fatia.map(p => `<tr class="${p.responsavel === SEM ? 'sem' : ''}"><td>${esc(p.protocolo)}</td><td>${esc(p.responsavel)}</td><td>${esc(p.canal)}</td>
+      <td>${esc(p.categoria)}</td><td>${fmtDH(p.criacao)}</td><td>${fmtDH(p.atualizacao)}</td></tr>`).join('') + '</tbody>';
+  document.getElementById('pg-info').textContent = `${lista.length} protocolos · página ${pagina + 1} de ${npag}`;
+}
+
+function atualizarTudo() { renderStatus(); renderGeral(); renderSLA(); renderProtocolos(); }
+
+/* ===== Leitura de arquivos ===== */
+// Lê xlsx ou xls binário como matriz; se o arquivo for texto (TSV/CSV), lê em latin-1
+async function lerLinhas(f) {
+  const buf = await f.arrayBuffer();
+  const b = new Uint8Array(buf);
+  // .xlsx = zip (PK); .xls binário = assinatura OLE (D0 CF 11 E0); qualquer outra coisa = texto TSV/CSV
+  const ehPlanilha = (b[0] === 0x50 && b[1] === 0x4B) || (b[0] === 0xD0 && b[1] === 0xCF && b[2] === 0x11 && b[3] === 0xE0);
+  if (!ehPlanilha) {
+    const txt = new TextDecoder('windows-1252').decode(buf);
+    const sep = txt.split(/\r?\n/, 1)[0].includes('\t') ? '\t' : ',';
+    return txt.split(/\r?\n/).filter(l => l.length).map(l => l.split(sep));
+  }
+  if (!window.XLSX) throw new Error('Biblioteca de planilha não carregou. Verifique a internet.');
+  // cellDates: false → datas e horários chegam como número (o Excel guarda horário como fração de dia)
+  const wb = XLSX.read(buf, { type: 'array', cellDates: false });
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: true });
+}
+
+function paraIso(v) {
+  if (v instanceof Date && !isNaN(v)) return new Date(v.getTime() - v.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+  if (typeof v === 'number') { const d = XLSX.SSF.parse_date_code(v); return `${d.y}-${p2(d.m)}-${p2(d.d)}T${p2(d.H)}:${p2(d.M)}:${p2(d.S)}`; }
+  const m = String(v ?? '').match(/(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}T${m[4] || '00'}:${m[5] || '00'}:${m[6] || '00'}`;
+  return '';
+}
+
+function acharCol(cab, nomes) {
+  for (const n of nomes) { const i = cab.findIndex(c => norm(c) === norm(n)); if (i >= 0) return i; }
+  return -1;
+}
+
+// Canal = 1º elemento da categoria (sem "PJ"), mapeado; senão "Outros" (descartado nas contagens)
+function canalDeCategoria(cat) {
+  let partes = String(cat ?? '').split('>').map(x => x.trim()).filter(Boolean);
+  if (partes[0] && partes[0].toUpperCase() === 'PJ') partes = partes.slice(1);
+  return MAPA_CANAL[(partes[0] || '').toLowerCase()] || 'Outros';
+}
+
+async function lerProtocolos(f) {
+  const rows = (await lerLinhas(f)).filter(r => r.some(c => String(c).trim() !== ''));
+  if (rows.length < 2) throw new Error('A planilha de protocolos não tem dados.');
+  const cab = rows[0].map(String);
+  const ix = {
+    prot: acharCol(cab, ['Protocolo']),
+    resp: acharCol(cab, ['Responsável Atual', 'Responsável']),
+    cat: acharCol(cab, ['Categoria']),
+    canal: acharCol(cab, ['Canal']),
+    cri: acharCol(cab, ['Data Criação', 'Data criação']),
+    atu: acharCol(cab, ['Data Última Atualização', 'Data última atualização'])
+  };
+  const falt = [['Protocolo', 'prot'], ['Responsável', 'resp'], ['Categoria', 'cat'], ['Data criação', 'cri'], ['Data última atualização', 'atu']]
+    .filter(([, k]) => ix[k] < 0).map(x => x[0]);
+  if (falt.length) throw new Error('Colunas que faltam em protocolos: ' + falt.join(', ') + '. Nada foi gravado.');
+  return rows.slice(1).map(r => {
+    let canal = canalDeCategoria(r[ix.cat]);
+    if (canal === 'Outros' && ix.canal >= 0) canal = MAPA_CANAL[String(r[ix.canal]).trim().toLowerCase()] || 'Outros';
+    return {
+      protocolo: String(r[ix.prot] ?? '').trim(),
+      responsavel: limparNome(r[ix.resp]) || SEM,
+      canal,
+      categoria: String(r[ix.cat] ?? '').trim(),
+      criacao: paraIso(r[ix.cri]),
+      atualizacao: paraIso(r[ix.atu])
+    };
+  }).filter(p => p.protocolo);
+}
+
+// sla setor: linha do mês (ex.: "Dez/26"); colunas B..E = TMPR, TMA, TMR, TPR
+async function lerSlaSetor(f) {
+  const rows = await lerLinhas(f);
+  const r = rows.find(x => /^(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)/i.test(String(x[0] ?? '').trim()));
+  if (!r) throw new Error('Não achei a linha do mês (ex.: Dez/26) na planilha sla setor. Nada foi gravado.');
+  return { mes: String(r[0]).trim(), tmpr: tempoTexto(r[1]), tma: tempoTexto(r[2]), tmr: tmrTexto(r[3]), tpr: tempoTexto(r[4]) };
+}
+
+// sla individual: cabeçalho ("Operador"), dados abaixo; para em "Totais"
+async function lerSlaInd(f) {
+  const rows = await lerLinhas(f);
+  const h = rows.findIndex(r => norm(r[0]) === 'operador');
+  if (h < 0) throw new Error('Não achei o cabeçalho "Operador" no sla individual. Nada foi gravado.');
+  const mapa = {};
+  for (const r of rows.slice(h + 1)) {
+    const nome = limparNome(r[0]);
+    if (!nome) continue;
+    if (norm(nome).startsWith('totais')) break;
+    mapa[chaveNome(nome)] = { nome, dem: r[2] === '' ? null : numV(r[2]), tma: tempoTexto(r[4]), tmr: tmrTexto(r[6]), tmpr: tempoTexto(r[7]) };
+  }
+  if (!Object.keys(mapa).length) throw new Error('Nenhum operador encontrado no sla individual. Nada foi gravado.');
+  return mapa;
+}
+
+// notas protocolo: Operador | Protocolo | Resposta (nota ou comentário); para em "Totais"
+async function lerNotas(f) {
+  const rows = await lerLinhas(f);
+  const h = rows.findIndex(r => norm(r[1]) === 'protocolo');
+  const notas = [], comentPorProt = {}, comentarios = [];
+  let opAtual = '', protAtual = '';
+  for (const r of rows.slice(h < 0 ? 1 : h + 1)) {
+    // Células mescladas: nome e protocolo valem para as linhas de baixo até aparecer outro valor
+    const a = limparNome(r[0]);
+    if (norm(a).startsWith('totais')) break;
+    if (a) opAtual = a;
+    const b = String(r[1] ?? '').trim();
+    if (b) protAtual = b;
+    const resp = r[2];
+    if (!protAtual) continue;
+    if (ehNumero(resp)) notas.push({ protocolo: protAtual, responsavel: opAtual || SEM, nota: numV(resp), comentario: '' });
+    else if (String(resp ?? '').trim()) {
+      comentPorProt[protAtual] = String(resp).trim();
+      comentarios.push({ protocolo: protAtual, responsavel: opAtual || SEM, texto: String(resp).trim() });
+    }
+  }
+  notas.forEach(n => { n.comentario = comentPorProt[n.protocolo] || ''; });
+  if (!notas.length) throw new Error('Nenhuma nota numérica encontrada em notas protocolo. Nada foi gravado.');
+  const media = notas.reduce((s, n) => s + n.nota, 0) / notas.length;
+  const porOperador = {};
+  const por = {};
+  notas.forEach(n => { const k = chaveNome(n.responsavel); (por[k] = por[k] || []).push(n.nota); });
+  Object.entries(por).forEach(([k, arr]) => { porOperador[k] = arr.reduce((s, x) => s + x, 0) / arr.length; });
+  return {
+    total: notas.length,
+    media: media.toFixed(2),
+    porOperador,
+    abaixo8: notas.filter(n => n.nota < 8).sort((a, b) => a.protocolo.localeCompare(b.protocolo)),
+    comentarios
+  };
+}
+
+/* ===== Supabase: dados guardados por dia ===== */
+const HOJE = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
+const REST = () => estado.supa.url.replace(/\/$/, '') + '/rest/v1';
+const hdr = (extra = {}) => ({ apikey: estado.supa.key, 'Content-Type': 'application/json', ...extra });
+
+// Lote completo = as 4 planilhas do dia já foram carregadas
+const loteCompleto = () => estado.protocolos.length > 0 && !!estado.relatorio.setor && !!estado.relatorio.slaInd && !!estado.relatorio.notas;
+
+// Grava o lote de hoje (protocolos e relatório) no Supabase
+async function gravarDia() {
+  const dia = estado.relatorio.dia || HOJE();
+  let r = await fetch(`${REST()}/crc_protocolos?dia=eq.${dia}`, { method: 'DELETE', headers: hdr() });
+  if (!r.ok) throw new Error('limpar protocolos do dia: ' + await r.text());
+  const unicos = [...new Map(estado.protocolos.map(p => [p.protocolo, p])).values()];
+  const linhas = unicos.map(p => ({ dia, protocolo: p.protocolo, responsavel: p.responsavel, canal: p.canal, categoria: p.categoria,
+    data_criacao: p.criacao || null, data_atualizacao: p.atualizacao || null }));
+  for (let i = 0; i < linhas.length; i += 500) {
+    r = await fetch(`${REST()}/crc_protocolos`, { method: 'POST', headers: hdr({ Prefer: 'return=minimal' }), body: JSON.stringify(linhas.slice(i, i + 500)) });
+    if (!r.ok) throw new Error('gravar protocolos: ' + await r.text());
+  }
+  r = await fetch(`${REST()}/crc_relatorio?on_conflict=dia`, { method: 'POST', headers: hdr({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+    body: JSON.stringify([{ dia, payload: { ...estado.relatorio, dia }, atualizado_em: new Date().toISOString() }]) });
+  if (!r.ok) throw new Error('gravar relatório: ' + await r.text());
+  return `${linhas.length} protocolos gravados.`;
+}
+
+// Apaga do Supabase tudo que não for de hoje
+async function apagarDiasAnteriores() {
+  const hoje = HOJE();
+  let r = await fetch(`${REST()}/crc_protocolos?dia=lt.${hoje}`, { method: 'DELETE', headers: hdr() });
+  if (!r.ok) throw new Error('apagar protocolos de dias anteriores: ' + await r.text());
+  r = await fetch(`${REST()}/crc_relatorio?dia=lt.${hoje}`, { method: 'DELETE', headers: hdr() });
+  if (!r.ok) throw new Error('apagar relatórios de dias anteriores: ' + await r.text());
+  return 'Dados de dias anteriores apagados no Supabase.';
+}
+
+// Ao abrir o painel: carrega o lote mais recente do Supabase
+async function puxar() {
+  if (!supaOk()) return;
+  const rr = await fetch(`${REST()}/crc_relatorio?select=dia,payload&order=dia.desc&limit=1`, { headers: hdr() });
+  if (!rr.ok) throw new Error('ler Supabase: ' + await rr.text());
+  const rel = await rr.json();
+  if (!rel.length) return;
+  const dia = rel[0].dia;
+  const rp = await fetch(`${REST()}/crc_protocolos?select=protocolo,responsavel,canal,categoria,data_criacao,data_atualizacao&dia=eq.${dia}&limit=100000`, { headers: hdr() });
+  if (!rp.ok) throw new Error('ler protocolos: ' + await rp.text());
+  const prot = await rp.json();
+  estado.relatorio = { ...rel[0].payload, dia };
+  estado.protocolos = prot.map(x => ({ protocolo: x.protocolo, responsavel: x.responsavel, canal: x.canal, categoria: x.categoria,
+    criacao: x.data_criacao || '', atualizacao: x.data_atualizacao || '' }));
+  salvarLocal();
+}
+
+/* ===== Eventos da aba Importar ===== */
+// Novo dia: começa um lote vazio. Os dados do dia anterior só são apagados quando o lote de hoje estiver completo.
+function prepararDia() {
+  if (estado.relatorio.dia === HOJE()) return;
+  estado.protocolos = [];
+  estado.relatorio = { dia: HOJE(), periodo: '', kpis: {}, agentes: [], totalPdf: null, semRespPdf: null,
+    respostas: null, atendentes: null, importadoEm: null };
+}
+
+// Aviso do lote: verde quando as 4 planilhas do dia estão carregadas
+function atualizarLote(gravado) {
+  const el = document.getElementById('msg-lote'); if (!el) return;
+  const faltam = [];
+  if (!estado.protocolos.length) faltam.push('protocolos');
+  if (!estado.relatorio.setor) faltam.push('sla setor');
+  if (!estado.relatorio.slaInd) faltam.push('sla individual');
+  if (!estado.relatorio.notas) faltam.push('notas protocolo');
+  if (!faltam.length) {
+    el.className = 'lote ok';
+    el.textContent = '✓ Tudo baixado: as 4 planilhas de hoje foram carregadas' + (gravado ? ' e gravadas no Supabase.' : '.');
+  } else {
+    el.className = 'lote';
+    el.textContent = 'Faltam carregar: ' + faltam.join(', ') + '.';
+  }
+}
+
+const msg = (id, texto, tipo) => {
+  const m = document.getElementById(id); if (!m) return;
+  m.className = 'msg ' + (tipo || ''); m.textContent = texto;
+};
+
+// Ligação genérica: lê o arquivo, grava no estado e, se houver Supabase, envia
+function ligarImport(inputId, msgId, ler, aplicar, sync) {
+  document.getElementById(inputId).addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    msg(msgId, 'Lendo arquivo...');
+    try {
+      const resultado = await ler(f);
+      prepararDia();
+      aplicar(resultado);
+      salvarLocal(); atualizarTudo();
+      let extra = '';
+      if (supaOk()) {
+        try {
+          extra = '\nSupabase: ' + await gravarDia();
+          // Só depois das 4 planilhas do dia é que os dados de dias anteriores são apagados
+          if (loteCompleto()) extra += '\n' + await apagarDiasAnteriores();
+        } catch (err) { extra = '\nSalvo neste navegador, mas não foi para o Supabase: ' + err.message; }
+      }
+      msg(msgId, '✓ ' + resultado.resumo + extra, 'certo');
+      atualizarLote(supaOk() && extra.startsWith('\nSupabase'));
+    } catch (err) { msg(msgId, '✗ ' + err.message, 'erro'); }
+    e.target.value = '';
+  });
+}
+
+ligarImport('arq-prot', 'msg-prot', async f => {
+  const prot = await lerProtocolos(f);
+  if (!prot.length) throw new Error('Nenhum protocolo encontrado na planilha.');
+  return { dados: prot, resumo: `${prot.length} protocolos importados (${prot.filter(p => p.responsavel === SEM).length} sem responsável).` };
+}, r => { estado.protocolos = r.dados; }, 'protocolos');
+
+ligarImport('arq-setor', 'msg-setor', async f => {
+  const s = await lerSlaSetor(f);
+  return { dados: s, resumo: `sla setor importado (${s.mes}): TMA ${s.tma}, TMR ${s.tmr}, TMPR ${s.tmpr}, TPR ${s.tpr}.` };
+}, r => atualizarRel('setor', r.dados), 'relatorio');
+
+ligarImport('arq-ind', 'msg-ind', async f => {
+  const m = await lerSlaInd(f);
+  return { dados: m, resumo: `sla individual importado: ${Object.keys(m).length} operadores.` };
+}, r => atualizarRel('slaInd', r.dados), 'relatorio');
+
+ligarImport('arq-notas', 'msg-notas', async f => {
+  const n = await lerNotas(f);
+  return { dados: n, resumo: `notas importadas: ${n.total} notas, média ${n.media.replace('.', ',')}, ${n.abaixo8.length} abaixo de 8.` };
+}, r => atualizarRel('notas', r.dados), 'relatorio');
+
+document.getElementById('f-busca').oninput = () => { pagina = 0; renderProtocolos(); };
+document.getElementById('f-canal').onchange = () => { pagina = 0; renderProtocolos(); };
+document.getElementById('f-resp').onchange = () => { pagina = 0; renderProtocolos(); };
+document.getElementById('pg-ant').onclick = () => { pagina = Math.max(0, pagina - 1); renderProtocolos(); };
+document.getElementById('pg-prox').onclick = () => { pagina++; renderProtocolos(); };
+document.getElementById('btn-apagar-anterior').onclick = async () => {
+  if (!confirm('Apagar do Supabase todos os dados que não são de hoje?')) return;
+  const m = document.getElementById('msg-apagar');
+  try {
+    if (!supaOk()) throw new Error('Supabase não configurado.');
+    await apagarDiasAnteriores();
+    m.className = 'msg certo'; m.textContent = '✓ Dados de dias anteriores apagados no Supabase.';
+  } catch (err) { m.className = 'msg erro'; m.textContent = '✗ ' + err.message; }
+};
+
+/* ===== Detalhes: origem dos dados e painel por atendente ===== */
+const KPI_KEY = { 'Protocolos em aberto': 'abertos', 'Sem responsável': 'semresp', 'E-mails sem responsável': 'sememail',
+  'NPS média': 'nps', 'TMA': 'tma', 'TMR': 'tmr', 'TMPR': 'tmpr', 'TPR (pico)': 'tpr', 'Comentários': 'comentarios' };
+const FONTE_PLAN = 'planilha de protocolos (MA.xls)';
+const FONTE_PDF = 'relatório PDF do dia (indicadores do topo)';
+const FONTE_SETOR = 'sla setor (data.xlsx)';
+const FONTE_NOTAS = 'notas protocolo (Pasta1.xlsx)';
+const FONTE_IND = 'sla individual (Detalhamento dos principais indicadores.xlsx)';
+
+const porNome = chave => (estado.protocolos.find(p => chaveNome(p.responsavel) === chave) || {}).responsavel || chave;
+const fonte = txt => `<div class="fonte"><b>Origem:</b> ${txt}</div>`;
+const tabela = (cabs, linhas) => `<div class="tab-wrap"><table><thead><tr>${cabs.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${
+  linhas.length ? linhas.map(l => `<tr>${l.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${cabs.length}">Nenhum registro.</td></tr>`}</tbody></table></div>`;
+const tabelaProt = lista => tabela(['Protocolo', 'Responsável', 'Canal', 'Categoria', 'Criação', 'Última atualização'],
+  lista.map(p => [esc(p.protocolo), esc(p.responsavel), esc(p.canal), esc(p.categoria), fmtDH(p.criacao), fmtDH(p.atualizacao)]));
+const tabelaNotas = lista => tabela(['Protocolo', 'Responsável', 'Nota', 'Comentário'],
+  lista.map(n => [esc(n.protocolo), esc(n.responsavel), n.nota, esc(n.comentario)]));
+
+function abrirModal(titulo, html) {
+  document.getElementById('modal-titulo').textContent = titulo;
+  document.getElementById('modal-corpo').innerHTML = html;
+  document.getElementById('modal').classList.add('aberto');
+}
+function fecharModal() { document.getElementById('modal').classList.remove('aberto'); }
+
+function detalheKpi(k) {
+  const R = estado.relatorio, P = estado.protocolos, k0 = R.kpis || {}, S = R.setor;
+  const titulos = { abertos: 'Protocolos em aberto', semresp: 'Sem responsável', sememail: 'E-mails sem responsável', nps: 'NPS média',
+    tma: 'TMA', tmr: 'TMR', tmpr: 'TMPR', tpr: 'TPR (pico)', comentarios: 'Comentários' };
+  let corpo = '';
+  if (k === 'abertos') {
+    corpo = fonte(`${FONTE_PLAN}. Cada linha é um protocolo em aberto.`)
+      + tabela(['Canal', 'Protocolos'], CANAIS.map(c => [c, P.filter(p => p.canal === c).length]))
+      + '<h3>Protocolos</h3>' + tabelaProt(P);
+  } else if (k === 'semresp') {
+    corpo = fonte(`${FONTE_PLAN}. Responsável vazio na planilha.`) + tabelaProt(P.filter(p => p.responsavel === SEM));
+  } else if (k === 'sememail') {
+    corpo = fonte(`${FONTE_PLAN}. Canal = E-mail e sem responsável.`) + tabelaProt(P.filter(p => p.responsavel === SEM && p.canal === 'E-mail'));
+  } else if (k === 'nps') {
+    corpo = R.notas
+      ? fonte(`${FONTE_NOTAS}. Média aritmética de todas as notas numéricas.`) + `<p>${R.notas.total} notas · média <b>${R.notas.media.replace('.', ',')}</b></p>`
+        + tabela(['Responsável', 'Média'], Object.entries(R.notas.porOperador).sort((a, b) => b[1] - a[1]).map(([c, v]) => [esc(porNome(c)), v.toFixed(1).replace('.', ',')]))
+        + '<h3>Notas abaixo de 8</h3>' + tabelaNotas(R.notas.abaixo8)
+      : fonte(`${FONTE_PDF}, seção "Nota média". A lista de notas por protocolo só aparece quando a planilha notas protocolo é importada.`)
+        + `<p>Nota média: <b>${k0.nota}</b> · ${R.respostas} respostas · ${R.atendentes} atendentes/canais</p>`;
+  } else if (['tma', 'tmr', 'tmpr', 'tpr'].includes(k)) {
+    const valor = S ? S[k] : (k === 'tpr' ? '—' : k0[k]);
+    const origem = S ? `${FONTE_SETOR}, linha ${S.mes}.` : `${FONTE_PDF}.` + (k === 'tpr' ? ' O tempo de pico não existe no PDF.' : '');
+    corpo = fonte(origem) + `<p>Valor geral: <b>${esc(valor ?? '—')}</b></p>`
+      + (k === 'tpr' ? '' : tabela(['Responsável', 'Valor'], linhasSLA().map(r => [esc(r.nome), esc(r[k] ?? '—')]))
+         + `<p class="sub">Por responsável: ${R.slaInd ? FONTE_IND : FONTE_PDF}.</p>`);
+  } else if (k === 'comentarios') {
+    corpo = R.notas
+      ? fonte(`${FONTE_NOTAS}. Respostas em texto de cada protocolo.`) + `<p>${R.notas.comentarios.length} comentários</p>`
+        + tabela(['Protocolo', 'Responsável', 'Comentário'], R.notas.comentarios.map(c => [esc(c.protocolo), esc(c.responsavel), esc(c.texto)]))
+      : fonte(`${FONTE_PDF}, seção "Comentários": ${k0.comentarios ?? 0} registros. O texto dos comentários vem da planilha notas protocolo, que ainda não foi importada.`);
+  }
+  abrirModal(titulos[k] || 'Detalhe', corpo);
+}
+
+function abrirAgente(nome) {
+  const P = estado.protocolos, R = estado.relatorio, chave = chaveNome(nome);
+  const lista = P.filter(p => p.responsavel === nome);
+  const L = linhasSLA().find(x => x.nome === nome) || {};
+  const ind = (R.slaInd || {})[chave];
+  const notasOp = R.notas ? (R.notas.porOperador[chave] ?? null) : null;
+  const origemInd = ind ? 'sla individual' : 'PDF';
+  const cards = [
+    ['Protocolos', lista.length, `${L.pctCart ?? '—'} da carteira`],
+    ['NPS', notasOp != null ? notasOp.toFixed(1).replace('.', ',') : (L.nps ?? '—'), notasOp != null ? 'notas protocolo' : 'PDF'],
+    ['TMA', L.tma ?? '—', origemInd],
+    ['TMR', L.tmr ?? '—', origemInd],
+    ['TMPR', L.tmpr ?? '—', origemInd],
+    ['Demandas', L.dem ?? '—', origemInd]
+  ];
+  const kpi = cards.map(c => `<div class="kpi"><div class="r">${esc(c[0])}</div><div class="v">${esc(c[1])}</div><div class="d">${esc(c[2])}</div></div>`).join('');
+  const porCat = Object.entries(contar(lista, p => p.categoria)).sort((a, b) => b[1] - a[1]);
+  const comentsOp = R.notas ? R.notas.comentarios.filter(c => chaveNome(c.responsavel) === chave) : [];
+  const abaixoOp = R.notas ? R.notas.abaixo8.filter(n => chaveNome(n.responsavel) === chave) : [];
+  const corpo = fonte(`protocolos: ${FONTE_PLAN} · TMA, TMR, TMPR e demandas: ${ind ? FONTE_IND : FONTE_PDF} · NPS: ${R.notas ? FONTE_NOTAS : FONTE_PDF}.`)
+    + `<div class="grid-kpi" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">${kpi}</div>`
+    + '<h3>Por canal</h3>' + tabela(['WhatsApp', 'E-mail', 'Chat', 'Registro manual'], [[L.wa ?? 0, L.em ?? 0, L.chat ?? 0, L.reg ?? 0]])
+    + '<h3>Categorias</h3>' + tabela(['Categoria', 'Protocolos'], porCat.map(([c, v]) => [esc(c), v]))
+    + '<h3>Protocolos</h3>' + tabelaProt(lista)
+    + '<h3>Notas e comentários</h3>'
+    + (R.notas
+      ? tabelaNotas(comentsOp.map(c => ({ protocolo: c.protocolo, responsavel: c.responsavel, nota: '—', comentario: c.texto })))
+        + (abaixoOp.length ? '<h3>Notas abaixo de 8</h3>' + tabelaNotas(abaixoOp) : '')
+      : '<p class="sub">Importe a planilha notas protocolo para ver as notas e comentários desta atendente.</p>');
+  abrirModal(nome, corpo);
+}
+
+document.getElementById('kpis').addEventListener('click', e => { const c = e.target.closest('.kpi'); if (c) detalheKpi(c.dataset.k); });
+document.getElementById('tb-sla').addEventListener('click', e => { const a = e.target.closest('.nomeLink'); if (a) abrirAgente(a.dataset.n); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharModal(); });
+
+/* ===== Início ===== */
+atualizarTudo();
+atualizarLote(false);
+if (supaOk()) puxar().then(() => { atualizarTudo(); atualizarLote(true); }).catch(err => console.warn(err.message));
+</script>
+</body>
+</html>
