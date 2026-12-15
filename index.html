@@ -164,6 +164,12 @@ button.btn.sec{background:#fff;color:var(--azul);border:1px solid var(--azul)}
         <div class="msg" id="msg-notas"></div>
       </div>
       <div class="card">
+        <h2>Exportar planilhas do dia</h2>
+        <div class="sub">Baixa um arquivo .xlsx com as abas do dia: Protocolos, SLA setor, SLA individual e Notas protocolo.</div>
+        <div style="margin-top:12px"><button class="btn sec" id="btn-exportar">Exportar planilhas do dia</button></div>
+        <div class="msg" id="msg-exportar"></div>
+      </div>
+      <div class="card">
         <h2>Apagar dia anterior</h2>
         <div class="sub">Apaga do Supabase todos os dados que não são de hoje. A limpeza também acontece sozinha depois que as 4 planilhas do dia são carregadas.</div>
         <div style="margin-top:12px"><button class="btn sec" id="btn-apagar-anterior">Apagar dados do dia anterior</button></div>
@@ -664,6 +670,29 @@ document.getElementById('f-canal').onchange = () => { pagina = 0; renderProtocol
 document.getElementById('f-resp').onchange = () => { pagina = 0; renderProtocolos(); };
 document.getElementById('pg-ant').onclick = () => { pagina = Math.max(0, pagina - 1); renderProtocolos(); };
 document.getElementById('pg-prox').onclick = () => { pagina++; renderProtocolos(); };
+// Exporta o lote do dia (o que está na tela) para um .xlsx com uma aba por planilha
+document.getElementById('btn-exportar').onclick = () => {
+  const m = document.getElementById('msg-exportar');
+  try {
+    if (!window.XLSX) throw new Error('Biblioteca de planilha não carregou. Verifique a internet.');
+    const R = estado.relatorio, abas = [];
+    if (estado.protocolos.length) abas.push(['Protocolos', estado.protocolos.map(p => ({
+      Protocolo: p.protocolo, 'Responsável': p.responsavel, Canal: p.canal, Categoria: p.categoria,
+      'Data criação': p.criacao, 'Última atualização': p.atualizacao }))]);
+    if (R.setor) abas.push(['SLA setor', Object.entries(R.setor).map(([campo, v]) => ({ Campo: campo, Valor: typeof v === 'object' ? JSON.stringify(v) : v }))]);
+    if (R.slaInd) abas.push(['SLA individual', Object.values(R.slaInd).map(o => ({ Operador: o.nome, Demandas: o.dem, TMA: o.tma, TMR: o.tmr, TMPR: o.tmpr }))]);
+    if (R.notas && R.notas.lista) abas.push(['Notas protocolo', R.notas.lista.map(n => ({ Operador: n.responsavel, Protocolo: n.protocolo, Nota: n.nota, Comentário: n.comentario }))]);
+    if (!abas.length) throw new Error('Não há dados do dia para exportar. Importe as planilhas primeiro.');
+    const wb = XLSX.utils.book_new();
+    abas.forEach(([nome, linhas]) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(linhas), nome));
+    const dia = R.dia || HOJE();
+    XLSX.writeFile(wb, `CRC_${dia}.xlsx`);
+    const faltou = !(R.notas && R.notas.lista) ? ' Notas protocolo não entrou: importe a planilha 4 de novo.' : '';
+    m.className = 'msg certo';
+    m.textContent = `✓ Exportado CRC_${dia}.xlsx com as abas: ${abas.map(a => a[0]).join(', ')}.${faltou}`;
+  } catch (err) { m.className = 'msg erro'; m.textContent = '✗ ' + err.message; }
+};
+
 document.getElementById('btn-apagar-anterior').onclick = async () => {
   if (!confirm('Apagar do Supabase todos os dados que não são de hoje?')) return;
   const m = document.getElementById('msg-apagar');
