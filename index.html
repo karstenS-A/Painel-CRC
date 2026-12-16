@@ -100,6 +100,7 @@ button.btn.sec{background:#fff;color:var(--azul);border:1px solid var(--azul)}
     <div class="cards">
       <div class="card"><h2>Protocolos por canal</h2><div id="g-canal"></div></div>
       <div class="card"><h2>Top 8 categorias</h2><div id="g-cat"></div></div>
+      <div class="card"><h2>Top 10 motivos de contato</h2><div id="g-motivos"></div></div>
       <div id="g-mes" style="display:none"></div>
       <div id="g-conf" style="display:none"></div>
       <div class="card" style="grid-column:1/-1"><h2>Notas abaixo de 8</h2><div id="g-notas"></div></div>
@@ -162,6 +163,12 @@ button.btn.sec{background:#fff;color:var(--azul);border:1px solid var(--azul)}
         <div class="sub">notas protocolo.xlsx. Colunas: Operador, Protocolo, Resposta (nota numérica ou comentário). Para na linha "Totais". Gera NPS e a lista de notas abaixo de 8.</div>
         <div class="upl"><input type="file" id="arq-notas" accept=".xlsx,.xls"></div>
         <div class="msg" id="msg-notas"></div>
+      </div>
+      <div class="card">
+        <h2>5 · Motivos de contato</h2>
+        <div class="sub">data.xlsx. Tabela "Árvore de Classificação" com Qtd. e % Total. Lê as linhas até "Total". Alimenta o Top 10 de motivos na visão geral.</div>
+        <div class="upl"><input type="file" id="arq-motivos" accept=".xlsx,.xls"></div>
+        <div class="msg" id="msg-motivos"></div>
       </div>
       <div class="card">
         <h2>Exportar planilhas do dia</h2>
@@ -316,6 +323,11 @@ function renderGeral() {
 
   const cat = Object.entries(contar(P, p => p.categoria)).sort((a, b) => b[1] - a[1]).slice(0, 8);
   barras('g-cat', cat, total);
+
+  // Top 10 motivos de contato (data.xlsx); o percentual usa o total de todos os motivos
+  const motivos = (R.motivos || []).slice().sort((a, b) => b.qtd - a.qtd);
+  const totalMotivos = motivos.reduce((s, m) => s + m.qtd, 0);
+  barras('g-motivos', motivos.slice(0, 10).map(m => [m.nome, m.qtd]), totalMotivos);
 
   const mes = Object.entries(contar(P, p => (p.criacao || '').slice(0, 7))).sort((a, b) => a[0].localeCompare(b[0]));
   barras('g-mes', mes.map(([m, v]) => [m ? `${MESES[+m.slice(5, 7) - 1]}/${m.slice(2, 4)}` : 'sem data', v]), total);
@@ -498,6 +510,24 @@ async function lerSlaInd(f) {
 }
 
 // notas protocolo: Operador | Protocolo | Resposta (nota ou comentário); para em "Totais"
+// data.xlsx: tabela "Árvore de Classificação" | Qtd. | % Total (motivos de contato)
+async function lerMotivos(f) {
+  const rows = await lerLinhas(f);
+  const h = rows.findIndex(r => norm(r[0]).startsWith('arvoredeclassificacao'));
+  if (h < 0) throw new Error('Não achei a coluna "Árvore de Classificação" em data.xlsx. Nada foi gravado.');
+  const motivos = [];
+  for (const r of rows.slice(h + 1)) {
+    const nome = String(r[0] ?? '').trim();
+    if (!nome) continue;
+    if (norm(nome).startsWith('total')) break;
+    const qtd = numV(r[1]);
+    if (!isFinite(qtd)) continue;
+    motivos.push({ nome, qtd, pct: numV(r[2]) });
+  }
+  if (!motivos.length) throw new Error('Nenhum motivo de contato encontrado em data.xlsx. Nada foi gravado.');
+  return motivos;
+}
+
 async function lerNotas(f) {
   const rows = await lerLinhas(f);
   const h = rows.findIndex(r => norm(r[1]) === 'protocolo');
@@ -660,6 +690,11 @@ ligarImport('arq-ind', 'msg-ind', async f => {
   return { dados: m, resumo: `sla individual importado: ${Object.keys(m).length} operadores.` };
 }, r => atualizarRel('slaInd', r.dados), 'relatorio');
 
+ligarImport('arq-motivos', 'msg-motivos', async f => {
+  const m = await lerMotivos(f);
+  return { dados: m, resumo: `${m.length} motivos de contato importados (top 10 na visão geral).` };
+}, r => atualizarRel('motivos', r.dados), 'relatorio');
+
 ligarImport('arq-notas', 'msg-notas', async f => {
   const n = await lerNotas(f);
   return { dados: n, resumo: `notas importadas: ${n.total} notas, média ${n.media.replace('.', ',')}, ${n.abaixo8.length} abaixo de 8.` };
@@ -681,6 +716,7 @@ document.getElementById('btn-exportar').onclick = () => {
       'Data criação': p.criacao, 'Última atualização': p.atualizacao }))]);
     if (R.setor) abas.push(['SLA setor', Object.entries(R.setor).map(([campo, v]) => ({ Campo: campo, Valor: typeof v === 'object' ? JSON.stringify(v) : v }))]);
     if (R.slaInd) abas.push(['SLA individual', Object.values(R.slaInd).map(o => ({ Operador: o.nome, Demandas: o.dem, TMA: o.tma, TMR: o.tmr, TMPR: o.tmpr }))]);
+    if (R.motivos) abas.push(['Motivos de contato', R.motivos.map(m => ({ 'Motivo': m.nome, Qtd: m.qtd, '% Total': m.pct }))]);
     if (R.notas && R.notas.lista) abas.push(['Notas protocolo', R.notas.lista.map(n => ({ Operador: n.responsavel, Protocolo: n.protocolo, Nota: n.nota, Comentário: n.comentario }))]);
     if (!abas.length) throw new Error('Não há dados do dia para exportar. Importe as planilhas primeiro.');
     const wb = XLSX.utils.book_new();
